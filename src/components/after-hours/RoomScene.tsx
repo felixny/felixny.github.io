@@ -5,16 +5,18 @@ import { ChevronLeft, ChevronRight, DoorOpen, Film, RotateCcw, SkipForward } fro
 import * as THREE from "three";
 import { createApartment, disposeApartment } from "./apartment";
 import { projectIds, type ProjectId } from "./projects";
+import { bindDeviceControls } from "./pickDevice";
+import type { DeviceRef } from "./deviceControls";
 import type { LedgerInput } from "./settlement";
 
 const views = {
   wide: { yaw: 0.68, pitch: 1.01, distance: 15.6, target: [0, 1.23, 0] },
   evenmint: { yaw: 0.31, pitch: 0.84, distance: 3.68, target: [-1.58, 1.09, 0.18] },
-  utamado: { yaw: 0.31, pitch: 1.05, distance: 3.59, target: [1.95, 1.51, -1.98] },
+  utamado: { yaw: 0.19, pitch: 0.72, distance: 1.98, target: [1.77, 1.34, -2.06] },
   "floating-scratchpad": { yaw: 0.43, pitch: 1.11, distance: 2.05, target: [3.37, 0.79, 1.20] },
   pulsepoint: { yaw: 0.36, pitch: 1.15, distance: 1.22, target: [0.22, 0.87, 1.40] },
   maple: { yaw: 0.17, pitch: 1.35, distance: 1.87, target: [-1.64, 1.66, -2.55] },
-  arkanoid: { yaw: 0.52, pitch: 1.38, distance: 2.75, target: [-3.46, 1.45, 2.30] },
+  arkanoid: { yaw: 0.50, pitch: 1.22, distance: 1.70, target: [-3.40, 1.58, 2.43] },
   inkflow: { yaw: 1.31, pitch: 1.40, distance: 2.14, target: [-4.05, 2.12, -0.31] },
 } as const;
 
@@ -22,6 +24,7 @@ const openingLength = 2850;
 const exteriorView = { yaw: 0.41, pitch: 1.22, height: 1.69, zoom: 0.97 };
 
 type Props = {
+  controls: DeviceRef;
   display: RefObject<HTMLCanvasElement>;
   repaint: MutableRefObject<(() => void) | null>;
   focus: ProjectId | null;
@@ -31,7 +34,7 @@ type Props = {
   onSelect: (project: ProjectId) => void;
 };
 
-export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect, display, repaint }: Props) {
+export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect, display, repaint, controls }: Props) {
   const [inside, setInside] = useState(false);
   const insideView = useRef(false);
   const mount = useRef<HTMLDivElement>(null);
@@ -91,6 +94,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
       const ray = new THREE.Raycaster();
       const cursor = new THREE.Vector2();
       const canvas = surface.domElement;
+      const device = bindDeviceControls(canvas, camera, apartment.hardware, controls, () => selection.current, schedule);
       let orbitYaw: number = views.wide.yaw;
       let orbitPitch: number = views.wide.pitch;
       let wideDistance: number = views.wide.distance;
@@ -196,6 +200,12 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
 
         if (activeFocus !== project) {
           activeFocus = project;
+          const instruction = project === "arkanoid" ? "Arcade cabinet. Space to play or pause. Hold the arrow keys to steer."
+            : project === "maple" ? "Replay monitor. Use the arrow keys to scrub."
+            : project === "utamado" ? "Turntable. Press Space to play or pause." : "";
+          canvas.tabIndex = instruction ? 0 : -1;
+          if (instruction) canvas.setAttribute("aria-label", instruction);
+          else canvas.removeAttribute("aria-label");
           if (project) {
             focusLight.position.copy(anchors[project]).add(new THREE.Vector3(0, 0.7, 0.35));
             focusLight.color.set(project === "utamado" || project === "pulsepoint" ? "#a4bfff" : "#ffcf9d");
@@ -228,6 +238,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
           map.needsUpdate = true;
           displayDirty = false;
         }
+        const hardwareMoving = device.pose(dt, now);
         apartment.rain.uniforms.seconds.value = now / 1000;
         surface.render(scene, camera);
         if (!seated && !project && position.radius > wideDistance * 0.80) {
@@ -242,7 +253,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         const remaining = Math.abs(position.theta - yaw) + Math.abs(position.phi - pitch) +
           Math.abs(position.radius - distance) + aim.distanceTo(nextAim) +
           Math.abs(armPivot.rotation.y - armAngle) + recordSpeed * 10;
-        if (travel < 1 || opening || spinning || cueProgress > 0 || paperMotion < 1 || remaining > 0.001) schedule();
+        if (hardwareMoving || travel < 1 || opening || spinning || cueProgress > 0 || paperMotion < 1 || remaining > 0.001) schedule();
         else {
           last = 0;
           if (!project || project === "maple" || project === "utamado") idleTimer = setTimeout(schedule, 90);
@@ -277,6 +288,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
       }
 
       function moveDrag(event: PointerEvent) {
+        if (selection.current) return;
         if (!pointer || pointer.id !== event.pointerId) {
           canvas.style.cursor = !selection.current && hit(event) ? "pointer" : "";
           return;
@@ -329,6 +341,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
       document.addEventListener("visibilitychange", schedule);
       repaint.current = () => { displayDirty = true; schedule(); };
       teardown = () => {
+        device.dispose();
         clearTimeout(idleTimer);
         visibility.disconnect();
         document.removeEventListener("visibilitychange", schedule);
@@ -412,11 +425,11 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
       teardown?.();
       renderer?.dispose();
     };
-  }, [stage, display, repaint]);
+  }, [stage, display, repaint, controls]);
 
   return (
     <>
-      <div className="ah-room-canvas" ref={mount} aria-hidden="true" />
+      <div className="ah-room-canvas" ref={mount} aria-hidden={focus !== "arkanoid" && focus !== "maple" && focus !== "utamado"} />
       {!focus && !inside && (
         <button className="ah-room-opening" type="button" onClick={() => playOpening.current?.()}>
           <span className="ah-replay"><Film size={14} aria-hidden /> Replay opening</span>

@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useImperativeHandle, useRef, useState } from "react";
 import { ArrowRight, Headphones, Pause, Play, ReceiptText } from "lucide-react";
+import type { DeviceRef } from "./deviceControls";
 import type { ProjectId } from "./projects";
 import { ArcadeDemo, MapleDemo, type ScreenUpdate } from "./ScreenDemos";
 import { InkFlowDemo, PulsePointDemo } from "./AndroidDemos";
@@ -52,12 +53,14 @@ function formatTime(seconds: number) {
   return `0:${Math.floor(seconds).toString().padStart(2, "0")}`;
 }
 
-function UtamadoDemo({ onPlayingChange }: { onPlayingChange?: (playing: boolean) => void }) {
+function UtamadoDemo({ controls, onPlayingChange }: { controls?: DeviceRef; onPlayingChange?: (playing: boolean) => void }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState("");
   const currentLine = lines.reduce((current, line) => (line.time <= time ? line : current), lines[0]);
+
+  useImperativeHandle(controls, () => ({ project: "utamado" as const, toggle: togglePlayback }));
 
   async function togglePlayback() {
     const player = audio.current;
@@ -118,6 +121,7 @@ function UtamadoDemo({ onPlayingChange }: { onPlayingChange?: (playing: boolean)
 }
 
 type Props = {
+  controls?: DeviceRef;
   project: ProjectId;
   onScreenUpdate?: ScreenUpdate;
   onPlayingChange?: (playing: boolean) => void;
@@ -162,12 +166,12 @@ function ScratchpadDemo() {
   );
 }
 
-export default function ProjectDemo({ project, onPlayingChange, onLedgerChange, onScreenUpdate }: Props) {
+export default function ProjectDemo({ controls, project, onPlayingChange, onLedgerChange, onScreenUpdate }: Props) {
   if (project === "evenmint") return <EvenmintDemo onLedgerChange={onLedgerChange} />;
-  if (project === "utamado") return <UtamadoDemo onPlayingChange={onPlayingChange} />;
+  if (project === "utamado") return <UtamadoDemo controls={controls} onPlayingChange={onPlayingChange} />;
   if (project === "pulsepoint") return <PulsePointDemo />;
   if (project === "inkflow") return <InkFlowDemo />;
-  if (project === "maple") return <MapleDemo update={onScreenUpdate} />;
-  if (project === "arkanoid") return <ArcadeDemo update={onScreenUpdate} />;
+  if (project === "maple") return <MapleDemo controls={controls} update={onScreenUpdate} />;
+  if (project === "arkanoid") return <ArcadeDemo controls={controls} update={onScreenUpdate} />;
   return <ScratchpadDemo />;
 }

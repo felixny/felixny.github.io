@@ -371,3 +371,8 @@
 }
 .ah-room[data-inside] .ah-hotspot { display: none; }
 .ah-room-controls .ah-view-switch { display: inline-flex; gap: 7px; padding: 0 12px; border-right: 1px solid #66534c; color: #ffdab8; font-size: 12px; }
+.ah-intro-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.ah-focus .ah-object-hint { display: none; }
+.ah-hero:has(.ah-room[data-live]) .ah-object-hint { display: block; font-size: 14px; line-height: 1.55; color: var(--ah-amber); }
+.ah-hero:has(.ah-room[data-live]) .ah-device-demo canvas { display: none; }
+.ah-hero:is([data-focus="maple"], [data-focus="arkanoid"]) .ah-room-canvas canvas { touch-action: none; }

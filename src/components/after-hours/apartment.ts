@@ -509,7 +509,9 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
   armPivot.add(mesh(new THREE.TubeGeometry(armTube, 20, 0.014, 8), brass, 0, 0, 0));
   armPivot.add(box(dark, 0.095, 0.035, 0.044, -0.14, 0.056, 0.379, 0.009));
   deck.add(armPivot);
-  deck.add(cylinder(brass, 0.041, 0.041, 0.026, 0.409, 0.16, 0.24));
+  deck.add(cylinder(dark, .074, .076, .016, .404, .162, .236));
+  const transport = cylinder(brass, .062, .064, .031, .404, .184, .236, 40);
+  deck.add(transport);
   room.add(deck);
 
   for (const x of [0.67, 2.82]) {
@@ -582,7 +584,14 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
   monitor.rotation.x = -.12;
   monitor.add(box(enamel, .92, .56, .15, 0, 0, 0, .035));
   monitor.add(box(dark, .83, .49, .025, -.016, .006, .078, .018));
-  monitor.add(plane(phosphor("maple"), .73, .455, -.017, .006, .092));
+  const traceScreen = plane(phosphor("maple"), .68, .425, -.066, .006, .092);
+  monitor.add(traceScreen);
+  const dial = new THREE.Group();
+  dial.position.set(.351, -.035, .102);
+  const dialFace = cylinder(brass, .053, .058, .038, 0, 0, .016, 32);
+  dialFace.rotation.x = pi / 2;
+  dial.add(dialFace, box(dark, .008, .033, .004, 0, .027, .037));
+  monitor.add(dial);
   for (const x of [-.41, .41]) for (const y of [-.23, .23]) {
     const screw = cylinder(metal, .012, .012, .012, x, y, .08, 12);
     screw.rotation.x = pi / 2;
@@ -613,12 +622,33 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
   crt.position.set(0, 1.45, .087);
   crt.rotation.x = -.24;
   crt.add(box(dark, .99, .67, .11, 0, 0, -.037, .035));
-  crt.add(plane(phosphor("arkanoid"), .80, .50, 0, 0, .021));
+  const face = new THREE.PlaneGeometry(.80, .50, 24, 16);
+  const vertices = face.attributes.position;
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i) / .40;
+    const y = vertices.getY(i) / .25;
+    vertices.setZ(i, .016 * (1 - x * x) * (1 - y * y));
+  }
+  face.computeVertexNormals();
+  const gameScreen = mesh(face, phosphor("arkanoid"), 0, 0, .021);
+  crt.add(gameScreen);
   cabinet.add(crt);
   cabinet.add(box(lip, 1.0, .055, .43, 0, 1.066, .20, .012));
-  cabinet.add(cylinder(metal, .018, .022, .12, -.26, 1.15, .28));
-  cabinet.add(mesh(new THREE.SphereGeometry(.052, 20, 12), material("#ae5848", .23), -.26, 1.22, .28));
-  for (const x of [.18, .31]) cabinet.add(cylinder(lacquer, .046, .05, .025, x, 1.105, .25));
+  const joystick = new THREE.Group();
+  joystick.position.set(-.26, 1.10, .28);
+  cabinet.add(cylinder(dark, .075, .085, .02, -.26, 1.102, .28));
+  joystick.add(cylinder(metal, .018, .022, .135, 0, .069, 0));
+  joystick.add(mesh(new THREE.SphereGeometry(.059, 24, 16), material("#a13b29", .20), 0, .15, 0));
+  cabinet.add(joystick);
+  cabinet.add(cylinder(dark, .083, .089, .024, .235, 1.107, .25));
+  const startKey = cylinder(material("#d99039", .24), .066, .070, .042, .235, 1.134, .25, 40);
+  cabinet.add(startKey);
+  const legendMap = canvasTexture(512, 80, ctx => {
+    ctx.fillStyle = "#334e4e"; ctx.fillRect(0, 0, 512, 80);
+    ctx.fillStyle = "#f4ddac"; ctx.textAlign = "center"; ctx.font = "bold 30px monospace";
+    ctx.fillText("◀  MOVE  ▶", 124, 51); ctx.fillText("START / PAUSE", 376, 51);
+  });
+  cabinet.add(plane(new THREE.MeshStandardMaterial({map: legendMap, roughness: .52}), .91, .096, 0, 1.012, .409));
   cabinet.add(box(lacquer, 1.0, .22, .51, 0, 1.906, -.092, .012));
   const marquee = canvasTexture(448, 82, ctx => {
     ctx.fillStyle = "#e6c591"; ctx.fillRect(0, 0, 448, 82);
@@ -705,7 +735,8 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
     ledgerMap.needsUpdate = true;
   }
 
-  return { scene, rain, ceiling, screenMaps, exterior, anchors, interactables, ledger, receipt, writeLedger, record, armPivot, focusLight, lamp };
+  const hardware = { gameScreen, joystick, startKey, dial, traceScreen, transport };
+  return { scene, hardware, rain, ceiling, screenMaps, exterior, anchors, interactables, ledger, receipt, writeLedger, record, armPivot, focusLight, lamp };
 }
 
 export function disposeApartment(scene: THREE.Scene) {
