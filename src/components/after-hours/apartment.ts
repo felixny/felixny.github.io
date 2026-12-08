@@ -403,7 +403,8 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
     context.fillText("Keep the example short.", 158, 128);
     context.fillText("Check the draft for links.", 158, 157);
   });
-  lid.add(plane(new THREE.MeshBasicMaterial({ map: scratchScreen, toneMapped: false }), 0.485, 0.31, 0, 0.174, 0.012));
+  const laptopDisplay = plane(new THREE.MeshBasicMaterial({ map: scratchScreen, toneMapped: false }), 0.485, 0.31, 0, 0.174, 0.012);
+  lid.add(laptopDisplay);
   laptop.add(lid);
   room.add(laptop);
 
@@ -439,7 +440,8 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
     ctx.font = "17px system-ui";
     ctx.fillText("Live updates", 33, 404);
   });
-  phone.add(plane(new THREE.MeshBasicMaterial({ map: phoneScreen, toneMapped: false }), 0.261, 0.462, 0, 0.257, 0.017));
+  const phoneDisplay = plane(new THREE.MeshBasicMaterial({ map: phoneScreen, toneMapped: false }), 0.261, 0.462, 0, 0.257, 0.017);
+  phone.add(phoneDisplay);
   room.add(phone);
 
   // The ledger and turntable are independent objects and receive their own hit targets.
@@ -736,7 +738,16 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
     room.add(patch);
   }
 
-  const anchors: Record<ProjectId, THREE.Vector3> = {
+  const anchors: Record<ProjectId, THREE.Object3D> = {
+    maple: traceScreen,
+    arkanoid: gameScreen,
+    evenmint: ledgerPage,
+    utamado: record,
+    "floating-scratchpad": laptopDisplay,
+    pulsepoint: phoneDisplay,
+    inkflow: framedPrint,
+  };
+  const lightTargets: Record<ProjectId, THREE.Vector3> = {
     maple: new THREE.Vector3(-1.65, 2.04, -2.15),
     arkanoid: new THREE.Vector3(-3.46, 2.31, 2.28),
     evenmint: new THREE.Vector3(-1.62, 1.84, 0.24),
@@ -769,5 +780,5 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
   }
 
   const hardware = { gameScreen, joystick, startKey, playKey, dial, traceScreen, transport };
-  return { scene, ravine, hardware, rain, ceiling, screenMaps, exterior, anchors, interactables, ledger, receipt, writeLedger, record, armPivot, focusLight, lamp };
+  return { scene, ravine, hardware, rain, ceiling, screenMaps, exterior, anchors, lightTargets, interactables, ledger, receipt, writeLedger, record, armPivot, focusLight, lamp };
 }

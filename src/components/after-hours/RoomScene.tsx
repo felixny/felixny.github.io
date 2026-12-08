@@ -227,7 +227,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
           if (instruction) canvas.setAttribute("aria-label", instruction);
           else canvas.removeAttribute("aria-label");
           if (project) {
-            focusLight.position.copy(anchors[project]).add(new THREE.Vector3(0, 0.7, 0.35));
+            focusLight.position.copy(apartment.lightTargets[project]).add(new THREE.Vector3(0, 0.7, 0.35));
             focusLight.color.set(project === "utamado" || project === "pulsepoint" ? "#a4bfff" : "#ffcf9d");
           }
         }
@@ -261,15 +261,17 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         const hardwareMoving = device.pose(dt, now);
         apartment.rain.uniforms.seconds.value = now / 1000;
         surface.render(scene, camera);
-        if (!seated && !project && position.radius > wideDistance * 0.80) {
+        const overview = !project && !seated && !opening && travel === 1;
+        if (overview) {
           for (const id of projectIds) {
-            projected.copy(anchors[id]).project(camera);
-            const x = THREE.MathUtils.clamp((projected.x + 1) * 50, 18, 82);
-            const y = THREE.MathUtils.clamp((1 - projected.y) * 50, 14, 78);
+            anchors[id].getWorldPosition(projected).project(camera);
+            const x = (projected.x + 1) * 50;
+            const y = (1 - projected.y) * 50;
             room.style.setProperty(`--${id}-x`, `${x}%`);
             room.style.setProperty(`--${id}-y`, `${y}%`);
           }
         }
+        room.toggleAttribute("data-overview", overview);
         const remaining = Math.abs(position.theta - yaw) + Math.abs(position.phi - pitch) +
           Math.abs(position.radius - distance) + aim.distanceTo(nextAim) +
           Math.abs(armPivot.rotation.y - armAngle) + recordSpeed * 10;
@@ -375,6 +377,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         canvas.removeEventListener("pointercancel", endDrag);
         canvas.remove();
         delete room.dataset.live;
+        delete room.dataset.overview;
         delete room.dataset.inside;
         delete room.dataset.opening;
         for (const id of projectIds) {

@@ -57,16 +57,21 @@
 }
 
 .ah-room {
-  --evenmint-x: 39%;
-  --evenmint-y: 45%;
-  --utamado-x: 71%;
-  --utamado-y: 46%;
-  --floating-scratchpad-x: 75%;
-  --floating-scratchpad-y: 67%;
-  --pulsepoint-x: 55%;
-  --pulsepoint-y: 59%;
-  --inkflow-x: 29%;
-  --inkflow-y: 34%;
+  /* Object centers in the 954 × 768 reduced-motion poster. */
+  --evenmint-x: 40.72%;
+  --evenmint-y: 45.23%;
+  --utamado-x: 67.59%;
+  --utamado-y: 46.50%;
+  --floating-scratchpad-x: 65.94%;
+  --floating-scratchpad-y: 69.76%;
+  --pulsepoint-x: 44.81%;
+  --pulsepoint-y: 58.55%;
+  --inkflow-x: 31.27%;
+  --inkflow-y: 32.16%;
+  --maple-x: 49.15%;
+  --maple-y: 32.62%;
+  --arkanoid-x: 20.77%;
+  --arkanoid-y: 46.17%;
   position: relative;
   grid-area: room;
   overflow: hidden;
@@ -160,7 +165,11 @@
 }
 .ah-primary:hover { background: #ffd4ad; }
 
+.ah-marker-viewport { position: absolute; inset: 0; container-type: size; pointer-events: none; }
+.ah-marker-frame { position: absolute; inset: 0; margin: auto; }
+
 .ah-hotspot {
+  pointer-events: auto;
   position: absolute;
   z-index: 1;
   display: flex;
@@ -178,10 +187,13 @@
   transition: background-color 160ms, box-shadow 160ms, opacity 170ms;
 }
 .ah-hotspot:hover { background: #352317; box-shadow: 0 0 0 4px #ffc29140; }
-.ah-room[data-opening] .ah-hotspot:not(:focus-visible) { opacity: 0; pointer-events: none; }
+.ah-room[data-live]:not([data-overview]) .ah-marker-frame { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .ah-room:not([data-live]) .ah-marker-frame { display: none; }
+}
 .ah-hotspot-evenmint { left: var(--evenmint-x); top: var(--evenmint-y); }
 .ah-hotspot-utamado { left: var(--utamado-x); top: var(--utamado-y); }
-.ah-hotspot-floating-scratchpad { left: clamp(93px, var(--floating-scratchpad-x), calc(100% - 93px)); top: var(--floating-scratchpad-y); }
+.ah-hotspot-floating-scratchpad { left: var(--floating-scratchpad-x); top: var(--floating-scratchpad-y); }
 .ah-hotspot-pulsepoint { left: var(--pulsepoint-x); top: var(--pulsepoint-y); }
 .ah-hotspot-inkflow { left: var(--inkflow-x); top: var(--inkflow-y); }
 .ah-room-shortcuts { display: none; }
@@ -312,7 +324,6 @@
   .ah-room-shortcuts a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ah-amber); font-size: 12px; }
   .ah-hotspot { justify-content: center; min-width: 44px; min-height: 44px; padding: 5px; }
   .ah-hotspot-text, .ah-hotspot-arrow { display: none; }
-  .ah-hotspot-floating-scratchpad { left: var(--floating-scratchpad-x); }
   .ah-focus { max-width: 470px; }
   .ah-case-hero { margin-bottom: 34px; }
 }
@@ -334,6 +345,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ah-room:not([data-live]) .ah-marker-frame {
+    width: min(100%, calc(100cqh * 954 / 768));
+    height: min(100%, calc(100cqw * 768 / 954));
+  }
   html { scroll-behavior: auto; }
   .ah-site *, .ah-site *::before, .ah-site *::after { animation: none; transition: none; }
 }
@@ -346,8 +361,8 @@
   .ah-resume section { break-inside: avoid; }
 }
 
-.ah-hotspot-maple { left: var(--maple-x, 49%); top: var(--maple-y, 33%); }
-.ah-hotspot-arkanoid { left: var(--arkanoid-x, 21%); top: var(--arkanoid-y, 49%); }
+.ah-hotspot-maple { left: var(--maple-x); top: var(--maple-y); }
+.ah-hotspot-arkanoid { left: var(--arkanoid-x); top: var(--arkanoid-y); }
 .ah-project-photo-maple { background-image: url('/after-hours/maple-work.webp'); }
 .ah-project-photo-arkanoid { background-image: url('/after-hours/arkanoid-work.webp'); }
 .ah-device-demo { display: grid; gap: 10px; }

@@ -49,7 +49,7 @@ export default function Room() {
     if (lastMarker.current) {
       const marker = markers.current[lastMarker.current];
       const shortcut = stage.current?.parentElement?.querySelector<HTMLAnchorElement>(`.ah-room-shortcuts a[href="/work/${lastMarker.current}/"]`);
-      (marker?.offsetParent && !stage.current?.querySelector('[aria-pressed="true"]') ? marker : shortcut)?.focus();
+      (marker?.offsetParent && !stage.current?.querySelector('[aria-pressed="true"]') ? marker : shortcut)?.focus({ preventScroll: true });
     }
     lastMarker.current = null;
   }, [project]);
@@ -96,24 +96,30 @@ export default function Room() {
           <img className="ah-room-image" src="/after-hours/apartment-exterior.webp" alt="" width={954} height={811} fetchPriority="high" />
         </picture>
         {showScene && <RoomScene controls={controls} display={display} repaint={repaint} focus={project} playing={playing} ledgerInput={ledgerInput} stage={stage} onSelect={selectProject} />}
-        {!project && projectIds.map((id) => {
-          const item = projects[id];
-          const Icon = markerIcons[id];
-          return (
-            <Link
-              key={id}
-              href={`/work/${id}/`}
-              ref={(element) => { markers.current[id] = element; }}
-              className={`ah-hotspot ah-hotspot-${id}`}
-              aria-label={`Explore ${item.name}. ${item.summary}`}
-              onClick={(event) => openProject(event, id)}
-            >
-              <span className="ah-hotspot-icon"><Icon size={16} aria-hidden /></span>
-              <span className="ah-hotspot-text"><strong>{item.name}</strong><small>{item.label}</small></span>
-              <ArrowUpRight className="ah-hotspot-arrow" size={13} aria-hidden />
-            </Link>
-          );
-        })}
+        {!project && (
+          <div className="ah-marker-viewport">
+            <div className="ah-marker-frame">
+              {projectIds.map((id) => {
+                const item = projects[id];
+                const Icon = markerIcons[id];
+                return (
+                  <Link
+                    key={id}
+                    href={`/work/${id}/`}
+                    ref={(element) => { markers.current[id] = element; }}
+                    className={`ah-hotspot ah-hotspot-${id}`}
+                    aria-label={`Explore ${item.name}. ${item.summary}`}
+                    onClick={(event) => openProject(event, id)}
+                  >
+                    <span className="ah-hotspot-icon"><Icon size={16} aria-hidden /></span>
+                    <span className="ah-hotspot-text"><strong>{item.name}</strong><small>{item.label}</small></span>
+                    <ArrowUpRight className="ah-hotspot-arrow" size={13} aria-hidden />
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {!project && (
