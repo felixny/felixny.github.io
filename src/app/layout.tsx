@@ -28,13 +28,15 @@ export const metadata: Metadata = {
     template: "%s · Felix Nampanya",
   },
   description:
-    "An interactive portfolio by Felix Nampanya featuring Evenmint, Utamado, and Floating Scratchpad.",
+    "An interactive portfolio by Felix Nampanya featuring Evenmint, Utamado, Floating Scratchpad, PulsePoint, and InkFlow.",
   keywords: [
     "Felix Nampanya",
     "software engineer",
     "Evenmint",
     "Utamado",
     "Floating Scratchpad",
+    "PulsePoint",
+    "InkFlow",
     "Boston",
   ],
   authors: [{ name: "Felix Nampanya", url: siteUrl }],
@@ -45,13 +47,13 @@ export const metadata: Metadata = {
     siteName: "Felix Nampanya",
     title: "After Hours · Felix Nampanya",
     description:
-      "Explore Evenmint, Utamado, and Floating Scratchpad in a Three.js apartment at dusk.",
+      "Explore five software projects in a Three.js apartment at dusk.",
   },
   twitter: {
     card: "summary_large_image",
     title: "After Hours · Felix Nampanya",
     description:
-      "Three projects by Felix Nampanya, set in a Three.js apartment at dusk.",
+      "Five projects by Felix Nampanya, set in a Three.js apartment at dusk.",
   },
   icons: {
     icon: "/favicon.ico",

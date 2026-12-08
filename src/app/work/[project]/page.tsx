@@ -27,6 +27,7 @@ export default function ProjectPage({ params }: Props) {
   const id = findProject(params.project);
   const project = projects[id];
   const otherId = projectIds[(projectIds.indexOf(id) + 1) % projectIds.length];
+  const androidRepository = id === "pulsepoint" ? "PulsePoint" : id === "inkflow" ? "InkFlow" : null;
 
   return (
     <main id="main-content" tabIndex={-1} className="ah-shell ah-case">
@@ -36,6 +37,7 @@ export default function ProjectPage({ params }: Props) {
           <h1>{project.name}</h1>
           <p>{project.description}</p>
           {id === "evenmint" && <a className="ah-primary" href="https://evenmint.vercel.app/">Open Evenmint <ArrowUpRight size={16} aria-hidden /></a>}
+          {androidRepository && <a className="ah-primary" href={`https://github.com/felixny/${androidRepository}`}>View source <ArrowUpRight size={16} aria-hidden /></a>}
         </div>
         <div className={`ah-project-photo ah-project-photo-${id}`} role="img" aria-label={project.visual} />
       </div>
@@ -51,6 +53,22 @@ export default function ProjectPage({ params }: Props) {
         <section className="ah-case-demo" aria-labelledby="sample-heading">
           <h2 id="sample-heading">Try a sample</h2>
           <ProjectDemo project={id} />
+          {androidRepository && (
+            <figure className="ah-capture ah-android-capture">
+              <video
+                controls
+                playsInline
+                muted
+                preload="none"
+                width={420}
+                height={934}
+                poster={`/after-hours/${id}-android.webp`}
+                aria-label={`${project.name} running on Android`}
+                src={`/after-hours/${id}-android.mp4`}
+              />
+              <figcaption>{project.name} running on Android.</figcaption>
+            </figure>
+          )}
           {id === "utamado" && (
             <figure className="ah-capture">
               <video

@@ -2,14 +2,14 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowDownRight, ArrowLeft, ArrowUpRight, Headphones, ReceiptText, StickyNote } from "lucide-react";
+import { ArrowDownRight, ArrowLeft, ArrowUpRight, Headphones, Image, ReceiptText, Smartphone, StickyNote } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import ProjectDemo from "./ProjectDemo";
 import { projectIds, projects, type ProjectId } from "./projects";
 import { initialLedger } from "./settlement";
 
 const RoomScene = dynamic(() => import("./RoomScene"), { ssr: false });
-const markerIcons = { evenmint: ReceiptText, utamado: Headphones, "floating-scratchpad": StickyNote };
+const markerIcons = { evenmint: ReceiptText, utamado: Headphones, "floating-scratchpad": StickyNote, pulsepoint: Smartphone, inkflow: Image };
 
 export default function Room() {
   const stage = useRef<HTMLDivElement>(null);
@@ -94,6 +94,14 @@ export default function Room() {
         })}
       </div>
 
+      {!project && (
+        <nav className="ah-room-shortcuts" aria-label="Explore a project in the room">
+          {projectIds.map((id) => (
+            <Link key={id} href={`/work/${id}/`} onClick={(event) => openProject(event, id)}>{projects[id].name}</Link>
+          ))}
+        </nav>
+      )}
+
       <div className="ah-hero-content ah-shell">
         {project && details ? (
           <div className="ah-focus">
@@ -108,7 +116,7 @@ export default function Room() {
           <div className="ah-intro">
             <p className="ah-kicker">Software engineer <span aria-hidden="true">/</span> Boston, MA</p>
             <h1>After<br /><em>Hours.</em></h1>
-            <p className="ah-intro-copy">Three tools I built for everyday routines. Share household bills, follow the lyrics, and keep a note in view while you work.</p>
+            <p className="ah-intro-copy">I build tools for everyday routines and experiment with how software moves. Explore the apartment to try my work.</p>
             <a className="ah-primary" href="#work">View the projects <ArrowDownRight size={17} aria-hidden /></a>
           </div>
         )}

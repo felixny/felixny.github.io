@@ -35,6 +35,30 @@ export const projects = {
       ["Give input back to the app underneath", "The reader can pass pointer clicks through to the window below. A keyboard shortcut and the Window menu let you restore interaction from outside the reader."],
     ],
   },
+  pulsepoint: {
+    name: "PulsePoint",
+    label: "On the phone",
+    summary: "Live data and notifications on Android.",
+    description: "A native Android template for frequently changing data, built with Kotlin, Jetpack Compose, and Coroutines Flow.",
+    visual: "A phone running the PulsePoint dashboard on a table",
+    detail: "I built PulsePoint to explore how a single Android app can present the same stream of simulated updates as a finance, sports, or rewards dashboard. The demo also shows how live values can carry through to a foreground notification.",
+    decisions: [
+      ["Keep state predictable", "A Model–View–Intent state model keeps incoming data, user actions, and the rendered dashboard separate. Compose, data, and notification code live in separate modules."],
+      ["Control how often the UI updates", "The simulated provider emits every 300 milliseconds. An optional Flow sampling step makes it possible to reduce display updates while keeping the data stream active."],
+    ],
+  },
+  inkflow: {
+    name: "InkFlow",
+    label: "On the wall",
+    summary: "Organic ink transitions for Jetpack Compose.",
+    description: "A Kotlin library that reveals Android interfaces with an adjustable, shader-driven ink bleed.",
+    visual: "A framed blue-hour print on the apartment wall",
+    detail: "I built InkFlow to make a reveal feel like ink spreading through paper. A Compose modifier takes a progress value, so the transition can follow a gesture or an animation supplied by the app.",
+    decisions: [
+      ["Let the edge move organically", "A procedural noise field in Android Graphics Shading Language changes the edge of the reveal. Callers can tune the origin, distortion, and softness."],
+      ["Support older Android devices", "Devices with runtime-shader support use the ink effect. The library falls back to an alpha fade on older devices while preserving the same Compose API."],
+    ],
+  },
 } as const;
 
 export type ProjectId = keyof typeof projects;

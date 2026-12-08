@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const alt =
-  "After Hours · Felix Nampanya · Evenmint, Utamado, and Floating Scratchpad";
+  "After Hours · Five software projects by Felix Nampanya";
 
 export const size = {
   width: 1200,
@@ -54,7 +54,7 @@ export default function OpenGraphImage() {
             lineHeight: 1.4,
           }}
         >
-          Evenmint &nbsp; / &nbsp; Utamado &nbsp; / &nbsp; Floating Scratchpad
+          Evenmint · Utamado · Floating Scratchpad · PulsePoint · InkFlow
         </div>
       </div>
     ),

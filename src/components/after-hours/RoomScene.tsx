@@ -12,6 +12,8 @@ const views = {
   evenmint: { yaw: 0.31, pitch: 0.84, distance: 3.68, target: [-1.58, 1.09, 0.18] },
   utamado: { yaw: 0.31, pitch: 1.05, distance: 3.59, target: [1.95, 1.51, -1.98] },
   "floating-scratchpad": { yaw: 0.43, pitch: 1.11, distance: 2.05, target: [3.37, 0.79, 1.20] },
+  pulsepoint: { yaw: 0.36, pitch: 1.15, distance: 1.22, target: [0.22, 0.87, 1.40] },
+  inkflow: { yaw: 1.31, pitch: 1.40, distance: 2.14, target: [-4.05, 2.12, -0.31] },
 } as const;
 
 const openingLength = 2050;
@@ -147,7 +149,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
           activeFocus = project;
           if (project) {
             focusLight.position.copy(anchors[project]).add(new THREE.Vector3(0, 0.7, 0.35));
-            focusLight.color.set(project === "utamado" ? "#a4bfff" : "#ffcf9d");
+            focusLight.color.set(project === "utamado" || project === "pulsepoint" ? "#a4bfff" : "#ffcf9d");
           }
         }
         const lift = project === "evenmint" ? 1.39 : 1.29;

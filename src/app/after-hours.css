@@ -63,6 +63,10 @@
   --utamado-y: 46%;
   --floating-scratchpad-x: 75%;
   --floating-scratchpad-y: 67%;
+  --pulsepoint-x: 55%;
+  --pulsepoint-y: 59%;
+  --inkflow-x: 29%;
+  --inkflow-y: 34%;
   position: relative;
   grid-area: room;
   overflow: hidden;
@@ -178,6 +182,9 @@
 .ah-hotspot-evenmint { left: var(--evenmint-x); top: var(--evenmint-y); }
 .ah-hotspot-utamado { left: var(--utamado-x); top: var(--utamado-y); }
 .ah-hotspot-floating-scratchpad { left: clamp(93px, var(--floating-scratchpad-x), calc(100% - 93px)); top: var(--floating-scratchpad-y); }
+.ah-hotspot-pulsepoint { left: var(--pulsepoint-x); top: var(--pulsepoint-y); }
+.ah-hotspot-inkflow { left: var(--inkflow-x); top: var(--inkflow-y); }
+.ah-room-shortcuts { display: none; }
 .ah-hotspot-icon { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid #755540; color: #f2bb89; }
 .ah-hotspot-text { display: grid; gap: 2px; }
 .ah-hotspot-text strong { font-size: 13px; line-height: 1.15; }
@@ -231,6 +238,19 @@
 .ah-scratch-desktop[data-pass-through="true"] .ah-scratch-note { pointer-events: none; }
 .ah-scratch-hint { margin-top: 7px; color: #dfc7b2; font-size: 11px; line-height: 1.4; }
 
+.ah-android-hint { margin-top: 8px; color: #dfc7b2; font-size: 11px; line-height: 1.4; }
+.ah-pulse-readout { display: grid; grid-template-columns: auto 1fr; align-items: stretch; gap: 14px; padding: 13px 0 8px; }
+.ah-pulse-readout small { display: block; color: #b3dbc6; }
+.ah-pulse-readout strong { font-size: 28px; font-variant-numeric: tabular-nums; }
+.ah-pulse-bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; gap: 3px; }
+.ah-pulse-bars i { display: block; min-height: 3px; background: #83cbb1; transition: height 180ms ease; }
+.ah-pulse-controls { gap: 8px 13px; }
+.ah-pulse-controls output { margin-left: auto; color: #ebcdb1; }
+.ah-ink-art { position: relative; display: block; width: 100%; aspect-ratio: 240 / 136; margin-top: 10px; overflow: hidden; background: linear-gradient(#1d2d48, #5e4862); }
+.ah-ink-art canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ah-ink-sun { position: absolute; left: 45%; top: 15%; width: 25%; aspect-ratio: 1; border-radius: 50%; background: #d38b58; }
+.ah-ink-peaks { position: absolute; inset: 0; background: #1a2030; clip-path: polygon(0 81%, 29% 42%, 49% 68%, 71% 49%, 100% 84%, 100% 100%, 0 100%); }
+
 .ah-work { padding-block: clamp(50px, 8vw, 104px); }
 .ah-work h2, .ah-case h2, .ah-resume h2 { font: 500 clamp(36px, 5vw, 65px)/1 var(--ah-display); letter-spacing: -0.045em; }
 .ah-project-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(18px, 3vw, 36px); margin-top: 26px; }
@@ -239,6 +259,8 @@
 .ah-project-photo-evenmint { background-image: url('/after-hours/evenmint-work.webp'); }
 .ah-project-photo-utamado { background-image: url('/after-hours/utamado-work.webp'); }
 .ah-project-photo-floating-scratchpad { background-image: url('/after-hours/scratchpad-work.webp'); }
+.ah-project-photo-pulsepoint { background-image: url('/after-hours/pulsepoint-work.webp'); }
+.ah-project-photo-inkflow { background-image: url('/after-hours/inkflow-work.webp'); }
 .ah-project-card-copy { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 17px 18px; }
 .ah-project-card h3 { color: var(--ah-paper); font: 500 clamp(30px, 3vw, 37px)/1 var(--ah-display); letter-spacing: -0.035em; }
 .ah-project-card p { color: var(--ah-muted); font-size: 13px; margin-top: 5px; }
@@ -260,6 +282,7 @@
 .ah-capture { margin-top: 27px; }
 .ah-capture video { display: block; width: 100%; height: auto; min-width: 0; background: #171923; border: 1px solid var(--ah-line); }
 .ah-capture figcaption { margin-top: 7px; color: var(--ah-muted); font-size: 12px; }
+.ah-android-capture video { max-width: 230px; }
 .ah-resume { padding-block: 64px 82px; }
 .ah-resume h1 { margin-bottom: 14px; }
 .ah-resume section { margin-top: 35px; padding-top: 20px; border-top: 1px solid var(--ah-line); }
@@ -273,7 +296,7 @@
   .ah-hero {
     min-height: auto;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "intro" "room";
+    grid-template-areas: "intro" "room" "shortcuts";
   }
   .ah-hero-content { width: min(calc(100% - 40px), 670px); margin-inline: auto; padding: 32px 0 26px; }
   .ah-intro { width: min(100%, 520px); }
@@ -285,6 +308,11 @@
   .ah-room { width: 100%; min-width: 0; min-height: clamp(355px, 64vw, 520px); border-left: none; border-top: 1px solid var(--ah-line); }
   .ah-room-controls { bottom: 10px; right: 12px; }
   .ah-room-opening { top: 10px; right: 12px; }
+  .ah-room-shortcuts { grid-area: shortcuts; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 8px; padding: 5px 18px; border-top: 1px solid var(--ah-line); }
+  .ah-room-shortcuts a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ah-amber); font-size: 12px; }
+  .ah-hotspot { justify-content: center; min-width: 44px; min-height: 44px; padding: 5px; }
+  .ah-hotspot-text, .ah-hotspot-arrow { display: none; }
+  .ah-hotspot-floating-scratchpad { left: var(--floating-scratchpad-x); }
   .ah-focus { max-width: 470px; }
   .ah-case-hero { margin-bottom: 34px; }
 }
@@ -300,9 +328,6 @@
   .ah-site-header nav a svg { display: none; }
   .ah-hotspot { min-height: 46px; gap: 6px; padding: 5px; }
   .ah-hotspot-icon { width: 27px; height: 27px; }
-  .ah-hotspot-text strong { font-size: 12px; }
-  .ah-hotspot-text small { font-size: 9px; }
-  .ah-hotspot-arrow { display: none; }
   .ah-case-hero, .ah-case-body, .ah-project-grid { grid-template-columns: minmax(0, 1fr); }
   .ah-work h2 { font-size: 46px; }
   .ah-project-grid { margin-top: 17px; }

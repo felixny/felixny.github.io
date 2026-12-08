@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { ArrowRight, Headphones, Pause, Play, ReceiptText } from "lucide-react";
 import type { ProjectId } from "./projects";
+import { InkFlowDemo, PulsePointDemo } from "./AndroidDemos";
 import { formatCents, initialLedger, settleSample, type LedgerInput } from "./settlement";
 
 function EvenmintDemo({ onLedgerChange }: { onLedgerChange?: (input: LedgerInput) => void }) {
@@ -162,5 +163,7 @@ function ScratchpadDemo() {
 export default function ProjectDemo({ project, onPlayingChange, onLedgerChange }: Props) {
   if (project === "evenmint") return <EvenmintDemo onLedgerChange={onLedgerChange} />;
   if (project === "utamado") return <UtamadoDemo onPlayingChange={onPlayingChange} />;
+  if (project === "pulsepoint") return <PulsePointDemo />;
+  if (project === "inkflow") return <InkFlowDemo />;
   return <ScratchpadDemo />;
 }

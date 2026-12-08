@@ -421,6 +421,41 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
   laptop.add(lid);
   room.add(laptop);
 
+  const phoneX = 0.23;
+  const phoneZ = 1.46;
+  room.add(cylinder(wood, 0.34, 0.34, 0.065, phoneX, 0.62, phoneZ));
+  room.add(cylinder(brass, 0.047, 0.06, 0.50, phoneX, 0.34, phoneZ));
+  room.add(cylinder(wood, 0.22, 0.23, 0.07, phoneX, 0.14, phoneZ));
+  const phone = new THREE.Group();
+  phone.position.set(phoneX, 0.658, phoneZ - 0.05);
+  phone.rotation.set(-0.17, 0.32, 0.02);
+  phone.add(box(dark, 0.292, 0.507, 0.031, 0, 0.257, 0, 0.015));
+  const phoneScreen = canvasTexture(260, 480, (ctx) => {
+    ctx.fillStyle = "#171d2d";
+    ctx.fillRect(0, 0, 260, 480);
+    ctx.fillStyle = "#b6ddc6";
+    ctx.font = "bold 30px system-ui";
+    ctx.fillText("PulsePoint", 20, 95);
+    ctx.font = "17px system-ui";
+    ctx.fillText("SIMULATED FEED", 21, 130);
+    ctx.fillStyle = "#edf4e9";
+    ctx.font = "bold 59px system-ui";
+    ctx.fillText("72", 20, 214);
+    ctx.strokeStyle = "#7be3b1";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(20, 335);
+    [312, 331, 282, 304, 263, 285, 247, 261].forEach((y, index) => ctx.lineTo(47 + index * 27, y));
+    ctx.stroke();
+    ctx.fillStyle = "#334758";
+    ctx.fillRect(20, 370, 220, 57);
+    ctx.fillStyle = "#d1e4dd";
+    ctx.font = "17px system-ui";
+    ctx.fillText("Live updates", 33, 404);
+  });
+  phone.add(plane(new THREE.MeshBasicMaterial({ map: phoneScreen, toneMapped: false }), 0.261, 0.462, 0, 0.257, 0.017));
+  room.add(phone);
+
   // The ledger and turntable are independent objects and receive their own hit targets.
   const ledger = new THREE.Group();
   ledger.position.set(-1.63, 1.29, 0.16);
@@ -564,11 +599,15 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
     evenmint: new THREE.Vector3(-1.62, 1.84, 0.24),
     utamado: new THREE.Vector3(2.18, 2.06, -1.79),
     "floating-scratchpad": new THREE.Vector3(3.45, 1.31, 1.35),
+    pulsepoint: new THREE.Vector3(0.23, 1.34, 1.46),
+    inkflow: new THREE.Vector3(-3.99, 2.47, -0.32),
   };
   const interactables: Record<ProjectId, THREE.Mesh> = {
     evenmint: box(new THREE.MeshBasicMaterial({ visible: false }), 1.35, 0.32, 0.9, -1.44, 1.4, 0.18),
     utamado: box(new THREE.MeshBasicMaterial({ visible: false }), 1.78, 0.73, 0.76, 2.03, 1.46, -1.99),
     "floating-scratchpad": box(new THREE.MeshBasicMaterial({ visible: false }), 0.72, 0.50, 0.61, 3.47, 0.90, 1.35),
+    pulsepoint: box(new THREE.MeshBasicMaterial({ visible: false }), 0.54, 0.62, 0.48, 0.23, 0.93, 1.42),
+    inkflow: box(new THREE.MeshBasicMaterial({ visible: false }), 0.18, 1.22, 0.95, -4.02, 2.15, -0.32),
   };
   for (const id of Object.keys(interactables) as ProjectId[]) {
     const target = interactables[id];
