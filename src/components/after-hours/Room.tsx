@@ -1,0 +1,119 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { ArrowDownRight, ArrowLeft, ArrowUpRight, Headphones, ReceiptText, StickyNote } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import ProjectDemo from "./ProjectDemo";
+import { projectIds, projects, type ProjectId } from "./projects";
+import { initialLedger } from "./settlement";
+
+const RoomScene = dynamic(() => import("./RoomScene"), { ssr: false });
+const markerIcons = { evenmint: ReceiptText, utamado: Headphones, "floating-scratchpad": StickyNote };
+
+export default function Room() {
+  const stage = useRef<HTMLDivElement>(null);
+  const detailHeading = useRef<HTMLHeadingElement>(null);
+  const lastMarker = useRef<ProjectId | null>(null);
+  const markers = useRef<Partial<Record<ProjectId, HTMLAnchorElement | null>>>({});
+  const [project, setProject] = useState<ProjectId | null>(null);
+  const [showScene, setShowScene] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [ledgerInput, setLedgerInput] = useState(initialLedger);
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+    const update = () => setShowScene(motion.matches);
+    update();
+    motion.addEventListener("change", update);
+    return () => motion.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (project) {
+      detailHeading.current?.focus({ preventScroll: window.matchMedia("(min-width: 820px)").matches });
+      return;
+    }
+    if (lastMarker.current) markers.current[lastMarker.current]?.focus();
+    lastMarker.current = null;
+  }, [project]);
+
+  const selectProject = useCallback((id: ProjectId) => {
+    lastMarker.current = id;
+    setProject(id);
+  }, []);
+
+  function closeProject() {
+    setPlaying(false);
+    setLedgerInput(initialLedger);
+    setProject(null);
+  }
+
+  function openProject(event: MouseEvent<HTMLAnchorElement>, id: ProjectId) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    selectProject(id);
+  }
+
+  const details = project ? projects[project] : null;
+
+  return (
+    <section
+      className="ah-hero"
+      data-focus={project ?? "wide"}
+      aria-label="After Hours portfolio"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && project) closeProject();
+      }}
+    >
+      <div className="ah-room" ref={stage}>
+        {/* The poster and project links also render before the WebGL scene mounts. */}
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcSet="/after-hours/apartment.webp" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="ah-room-image" src="/after-hours/apartment-exterior.webp" alt="" width={954} height={811} fetchPriority="high" />
+        </picture>
+        {showScene && <RoomScene focus={project} playing={playing} ledgerInput={ledgerInput} stage={stage} onSelect={selectProject} />}
+        {!project && projectIds.map((id) => {
+          const item = projects[id];
+          const Icon = markerIcons[id];
+          return (
+            <Link
+              key={id}
+              href={`/work/${id}/`}
+              ref={(element) => { markers.current[id] = element; }}
+              className={`ah-hotspot ah-hotspot-${id}`}
+              aria-label={`Explore ${item.name}. ${item.summary}`}
+              onClick={(event) => openProject(event, id)}
+            >
+              <span className="ah-hotspot-icon"><Icon size={16} aria-hidden /></span>
+              <span className="ah-hotspot-text"><strong>{item.name}</strong><small>{item.label}</small></span>
+              <ArrowUpRight className="ah-hotspot-arrow" size={13} aria-hidden />
+            </Link>
+          );
+        })}
+      </div>
+
+      <div className="ah-hero-content ah-shell">
+        {project && details ? (
+          <div className="ah-focus">
+            <h1 className="sr-only">After Hours</h1>
+            <button type="button" className="ah-text-link ah-back" onClick={closeProject}><ArrowLeft size={15} aria-hidden /> Back to the room</button>
+            <h2 tabIndex={-1} ref={detailHeading}>{details.name}</h2>
+            <p>{details.description}</p>
+            <ProjectDemo project={project} onPlayingChange={setPlaying} onLedgerChange={setLedgerInput} />
+            <Link href={`/work/${project}/`} className="ah-text-link">Project story <ArrowUpRight size={15} aria-hidden /></Link>
+          </div>
+        ) : (
+          <div className="ah-intro">
+            <p className="ah-kicker">Software engineer <span aria-hidden="true">/</span> Boston, MA</p>
+            <h1>After<br /><em>Hours.</em></h1>
+            <p className="ah-intro-copy">Three tools I built for everyday routines. Share household bills, follow the lyrics, and keep a note in view while you work.</p>
+            <a className="ah-primary" href="#work">View the projects <ArrowDownRight size={17} aria-hidden /></a>
+          </div>
+        )}
+      </div>
+
+    </section>
+  );
+}

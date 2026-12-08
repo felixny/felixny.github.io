@@ -1,40 +1,29 @@
-import Navigation from "@/components/Navigation";
-import Hero from "@/components/Hero";
-import ProfessionalSummary from "@/components/ProfessionalSummary";
-import Projects from "@/components/Projects";
-import Skills from "@/components/Skills";
-import Contact from "@/components/Contact";
-import SiteFooter from "@/components/SiteFooter";
-import { Toaster } from "@/components/ui/toaster";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import Room from "@/components/after-hours/Room";
+import { projectIds, projects } from "@/components/after-hours/projects";
 
 export default function Page() {
   return (
-    <div className="relative min-h-screen overflow-x-hidden">
-      <div
-        className="pointer-events-none fixed inset-0 -z-10 bg-gradient-to-b from-primary/[0.06] via-transparent to-muted/40"
-        aria-hidden
-      />
-      <div
-        className="pointer-events-none fixed left-1/2 top-0 -z-10 h-[32rem] w-[min(56rem,100%)] -translate-x-1/2 rounded-full bg-primary/[0.07] blur-3xl"
-        aria-hidden
-      />
-      <div
-        className="pointer-events-none fixed inset-0 -z-10 bg-page-grid opacity-[0.35] dark:opacity-[0.22]"
-        aria-hidden
-      />
-
-      <Navigation />
-      <main id="main-content" tabIndex={-1} className="scroll-mt-24 outline-none">
-        <Hero />
-        <ProfessionalSummary />
-        <Projects />
-        <Skills />
-        <Contact />
-
-        <SiteFooter />
-      </main>
-
-      <Toaster />
-    </div>
+    <main id="main-content" tabIndex={-1}>
+      <Room />
+      <section className="ah-work ah-shell" id="work" aria-labelledby="work-heading">
+        <h2 id="work-heading">Selected work</h2>
+        <div className="ah-project-grid">
+          {projectIds.map((id) => {
+            const project = projects[id];
+            return (
+              <Link key={id} href={`/work/${id}/`} className="ah-project-card">
+                <div className={`ah-project-photo ah-project-photo-${id}`} role="img" aria-label={project.visual} />
+                <div className="ah-project-card-copy">
+                  <div><h3>{project.name}</h3><p>{project.summary}</p></div>
+                  <ArrowUpRight size={21} aria-hidden />
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+    </main>
   );
 }

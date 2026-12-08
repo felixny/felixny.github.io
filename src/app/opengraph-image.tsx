@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const alt =
-  "Felix Nampanya — Software Engineer · Evenmint household expense splitting";
+  "After Hours · Felix Nampanya · Evenmint, Utamado, and Floating Scratchpad";
 
 export const size = {
   width: 1200,
@@ -21,14 +21,14 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "center",
           padding: 72,
-          background: "linear-gradient(145deg, #0f172a 0%, #1e40af 42%, #38bdf8 100%)",
-          color: "#f8fafc",
+          background: "linear-gradient(145deg, #14110f 0%, #3d291d 60%, #162737 100%)",
+          color: "#fbf2e6",
           fontFamily:
             'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
         }}
       >
         <div style={{ fontSize: 56, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
-          Felix Nampanya
+          After Hours
         </div>
         <div
           style={{
@@ -40,7 +40,7 @@ export default function OpenGraphImage() {
             lineHeight: 1.35,
           }}
         >
-          Software engineer · Android, web & backend
+          Felix Nampanya · Software engineer
         </div>
         <div
           style={{
@@ -54,7 +54,7 @@ export default function OpenGraphImage() {
             lineHeight: 1.4,
           }}
         >
-          Evenmint — household expense splitting & settlement without spreadsheet chaos
+          Evenmint &nbsp; / &nbsp; Utamado &nbsp; / &nbsp; Floating Scratchpad
         </div>
       </div>
     ),
