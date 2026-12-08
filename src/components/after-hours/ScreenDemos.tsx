@@ -1,28 +1,72 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { DeviceRef } from "./deviceControls";
-import { advanceRound, displayHeight, displayWidth, drawArcade, drawMaple, newRound } from "./displays";
+import { advanceRound, displayHeight, displayWidth, drawArcade, newRound } from "./displays";
+
+import { drawMaple, landmarks, takeLength } from "./mapleReplay";
+
+const MapleViewer = dynamic(() => import("./MapleViewer"), { ssr: false, loading: () => <div className="ah-maple-viewer" /> });
 
 export type ScreenUpdate = (source: HTMLCanvasElement) => void;
 
 export function MapleDemo({ update, controls }: { update?: ScreenUpdate; controls?: DeviceRef }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [time, setTime] = useState(0);
+  const clock = useRef(0);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const seek = useCallback((position: number) => {
+    setPlaying(false);
+    clock.current = Math.max(0, Math.min(takeLength, position * takeLength));
+    setTime(clock.current);
+  }, []);
+  const toggle = useCallback(() => {
+    if (clock.current >= takeLength) { clock.current = 0; setTime(0); }
+    setPlaying(value => !value);
+  }, []);
   useImperativeHandle(controls, () => ({
-    project: "maple" as const,
-    seek: (position: number) => setTime(Math.round(Math.max(0, Math.min(1, position)) * 100) / 10),
-    position: () => time / 10,
-  }), [time]);
+    project: "maple" as const, seek, toggle, position: () => clock.current / takeLength,
+  }), [seek, toggle]);
+  useEffect(() => {
+    if (!controls || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+    setPlaying(true);
+  }, [controls]);
+  useEffect(() => {
+    if (!playing) return;
+    let last = performance.now();
+    let frame = 0;
+    function tick(now: number) {
+      const elapsed = now - last;
+      if (elapsed >= 1000 / 30) {
+        last = now;
+        clock.current = Math.min(takeLength, clock.current + Math.min(elapsed, 150) * speed / 1000);
+        setTime(clock.current);
+      }
+      if (clock.current < takeLength) frame = requestAnimationFrame(tick);
+      else setPlaying(false);
+    }
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [playing, speed]);
   useEffect(() => {
     const screen = canvas.current;
     const ctx = screen?.getContext("2d");
     if (ctx && screen) { drawMaple(ctx, time); update?.(screen); }
   }, [time, update]);
-  return <div className="ah-demo ah-device-demo">
-    <canvas ref={canvas} width={displayWidth} height={displayHeight} aria-label="Illustrative position trace across three platforms" />
-    <label>Replay position <input type="range" min="0" max="10" step="0.1" value={time} aria-valuetext={time.toFixed(1) + " seconds"} onChange={e => setTime(Number(e.target.value))} /></label>
-    <small>Scrub through ten seconds of sample tracking data.</small>
+  return <div className="ah-demo ah-device-demo ah-maple-replay">
+    {!controls && <MapleViewer time={time} />}
+    <canvas ref={canvas} width={560} height={350} aria-label="Elevation profile of a sample ravine crossing" />
+    <div className="ah-maple-transport">
+      <button type="button" className="ah-text-link" onClick={toggle}>{playing ? "Pause replay" : time >= takeLength ? "Replay crossing" : "Play crossing"}</button>
+      <label>Speed <select value={speed} onChange={e => setSpeed(Number(e.target.value))}><option value={1}>1×</option><option value={0.5}>½×</option></select></label>
+    </div>
+    <label>Time <input type="range" min={0} max={takeLength} step={.01} value={time} aria-valuetext={time.toFixed(2) + " seconds"} onChange={e => seek(Number(e.target.value) / takeLength)} /><output>{time.toFixed(2)} s</output></label>
+    <div className="ah-maple-chapters" aria-label="Inspect a moment">
+      {landmarks.map(mark => <button type="button" key={mark.name} onClick={() => seek(mark.time / takeLength)}>{mark.name}</button>)}
+    </div>
+    <small>Illustrative replay · 10 seconds</small>
   </div>;
 }
 

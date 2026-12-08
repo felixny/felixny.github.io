@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type MutableRefObject, type RefObject } from "react";
 import { ChevronLeft, ChevronRight, DoorOpen, Film, RotateCcw, SkipForward } from "lucide-react";
 import * as THREE from "three";
-import { createApartment, disposeApartment } from "./apartment";
+import { disposeScene } from "./disposeScene";
+import { createApartment } from "./apartment";
 import { projectIds, type ProjectId } from "./projects";
 import { bindDeviceControls } from "./pickDevice";
 import type { DeviceRef } from "./deviceControls";
@@ -15,7 +16,7 @@ const views = {
   utamado: { yaw: 0.19, pitch: 0.72, distance: 1.98, target: [1.77, 1.34, -2.06] },
   "floating-scratchpad": { yaw: 0.43, pitch: 1.11, distance: 2.05, target: [3.37, 0.79, 1.20] },
   pulsepoint: { yaw: 0.36, pitch: 1.15, distance: 1.22, target: [0.22, 0.87, 1.40] },
-  maple: { yaw: 0.17, pitch: 1.35, distance: 1.87, target: [-1.64, 1.66, -2.55] },
+  maple: { yaw: 0.16, pitch: 1.13, distance: 2.50, target: [-1.69, 1.62, -2.15] },
   arkanoid: { yaw: 0.50, pitch: 1.22, distance: 1.70, target: [-3.40, 1.58, 2.43] },
   inkflow: { yaw: 1.31, pitch: 1.40, distance: 2.14, target: [-4.05, 2.12, -0.31] },
 } as const;
@@ -36,6 +37,13 @@ type Props = {
 
 export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect, display, repaint, controls }: Props) {
   const [inside, setInside] = useState(false);
+  const [following, setFollowing] = useState(false);
+  const followView = useRef(false);
+  useEffect(() => {
+    followView.current = following && focus === "maple";
+    if (focus !== "maple") setFollowing(false);
+    redraw.current?.();
+  }, [following, focus]);
   const insideView = useRef(false);
   const mount = useRef<HTMLDivElement>(null);
   const selection = useRef(focus);
@@ -77,7 +85,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
       surface.shadowMap.needsUpdate = true;
       const apartment = await createApartment(surface);
       if (disposed) {
-        disposeApartment(apartment.scene);
+        disposeScene(apartment.scene);
         return;
       }
 
@@ -107,6 +115,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
       let recordSpeed = 0;
       let cueProgress = 0;
       let wasInside = false;
+      let wasFollowing = false;
       let headYaw = 0;
       let headPitch = 0;
       const seat = new THREE.Vector3(2.73, 1.75, 2.81);
@@ -160,6 +169,16 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         let distance = project ? view.distance * Math.max(1, 0.87 / camera.aspect) : wideDistance * THREE.MathUtils.lerp(exteriorView.zoom, 1, swing);
         const [targetX, targetY, targetZ] = view.target;
         nextAim.set(targetX, project ? targetY : THREE.MathUtils.lerp(exteriorView.height, targetY, swing), targetZ);
+        const follow = project === "maple" && followView.current;
+        if (project === "maple" && controls.current?.project === "maple") {
+          apartment.ravine.pose(controls.current.position() * 10);
+          if (follow) {
+            apartment.ravine.walker.getWorldPosition(nextAim);
+            nextAim.y += .09;
+            yaw = -.18; pitch = 1.27;
+            distance = .92 * Math.max(1, .92 / camera.aspect);
+          }
+        }
         const seated = !project && insideView.current;
         if (seated) room.dataset.inside = "true";
         else delete room.dataset.inside;
@@ -169,7 +188,8 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
           distance = 4.85;
           nextAim.setFromSphericalCoords(distance, pitch, yaw).multiplyScalar(-1).add(seat);
         }
-        const changedView = wasInside !== seated || activeFocus !== project;
+        const changedView = wasInside !== seated || activeFocus !== project || wasFollowing !== follow;
+        wasFollowing = follow;
         wasInside = seated;
         if (changedView) {
           startAim.copy(aim);
@@ -201,7 +221,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         if (activeFocus !== project) {
           activeFocus = project;
           const instruction = project === "arkanoid" ? "Arcade cabinet. Space to play or pause. Hold the arrow keys to steer."
-            : project === "maple" ? "Replay monitor. Use the arrow keys to scrub."
+            : project === "maple" ? "Maple replay. Space plays or pauses. Arrow keys scrub through the crossing."
             : project === "utamado" ? "Turntable. Press Space to play or pause." : "";
           canvas.tabIndex = instruction ? 0 : -1;
           if (instruction) canvas.setAttribute("aria-label", instruction);
@@ -220,7 +240,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         const nudge = project === "evenmint" ? Math.sin(paperMotion * Math.PI) : 0;
         receipt.position.y = 0.005 + 0.11 * nudge;
         receipt.rotation.z = -0.42 + 0.18 * nudge;
-        focusLight.intensity = THREE.MathUtils.lerp(focusLight.intensity, project ? 5.4 : 0, fraction);
+        focusLight.intensity = THREE.MathUtils.lerp(focusLight.intensity, project === "maple" ? 1.65 : project ? 5.4 : 0, fraction);
         const spinning = project === "utamado" && audioPlaying.current;
         const targetSpeed = spinning ? Math.PI * 2 / 1800 : 0; // 33⅓ rpm, radians per millisecond.
         cueProgress = THREE.MathUtils.clamp(cueProgress + (spinning ? dt : -dt) / 820, 0, 1);
@@ -365,7 +385,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         reset.current = undefined;
         turn.current = undefined;
         playOpening.current = undefined;
-        disposeApartment(scene);
+        disposeScene(scene);
         surface.dispose();
         if (!surface.getContext().isContextLost()) surface.forceContextLoss();
         renderer = undefined;
@@ -430,6 +450,9 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
   return (
     <>
       <div className="ah-room-canvas" ref={mount} aria-hidden={focus !== "arkanoid" && focus !== "maple" && focus !== "utamado"} />
+      {focus === "maple" && <button className="ah-maple-camera" type="button" aria-pressed={following} onClick={() => setFollowing(value => !value)}>
+        {following ? "Show whole model" : "Follow hiker"}
+      </button>}
       {!focus && !inside && (
         <button className="ah-room-opening" type="button" onClick={() => playOpening.current?.()}>
           <span className="ah-replay"><Film size={14} aria-hidden /> Replay opening</span>

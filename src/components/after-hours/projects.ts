@@ -60,13 +60,13 @@ export const projects = {
     ],
   },
   maple: {
-    name: "Maple", label: "On the field monitor", summary: "A desktop console for minimap tracking and replay.",
+    name: "Maple", label: "By the ravine model", summary: "A desktop console for minimap tracking and replay.",
     description: "An Electron console that shows positions measured from a minimap by a Python tracking process.",
-    visual: "Maple’s route drawn on a field monitor by the apartment window",
+    visual: "An autumn ravine miniature with a rope footbridge and a synchronized tracking monitor",
     detail: "Maple brings tracking and replay into one desktop workspace. The minimap gives a small position change a visible location, which makes a recorded route easier to inspect.",
     decisions: [
       ["Stream positions to the desktop", "The Python tracker sends position updates over a WebSocket. The Electron interface draws those coordinates on the minimap."],
-      ["Inspect a route", "The desktop tool includes a routine editor and replay controls. The portfolio sample uses an invented ten-second route you can scrub one tenth of a second at a time."],
+      ["Inspect a route", "The desktop tool includes a routine editor and replay controls. For this portfolio exhibit, I paired a ten-second sample route with a physical-scale model. Stop the hiker at the jump apex to see how the same motion appears in the elevation trace."],
     ],
   },
   arkanoid: {

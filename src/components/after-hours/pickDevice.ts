@@ -7,7 +7,7 @@ type Hardware = Awaited<ReturnType<typeof createApartment>>["hardware"];
 type Part = keyof Hardware;
 const parts: Partial<Record<ProjectId, Part[]>> = {
   arkanoid: ["startKey", "joystick", "gameScreen"],
-  maple: ["dial", "traceScreen"],
+  maple: ["playKey", "dial", "traceScreen"],
   utamado: ["transport"],
 };
 
@@ -30,8 +30,8 @@ export function bindDeviceControls(
   let steer = 0;
   let keyboardControl: ProjectId | null = null;
   let pressTime = -Infinity;
-  let pressedKey: "transport" | "startKey" = "startKey";
-  const keyHeight = { startKey: hardware.startKey.position.y, transport: hardware.transport.position.y };
+  let pressedKey: "transport" | "playKey" | "startKey" = "startKey";
+  const keyRest = { playKey: hardware.playKey.position.z, startKey: hardware.startKey.position.y, transport: hardware.transport.position.y };
 
   function setRay(event: PointerEvent) {
     const rect = canvas.getBoundingClientRect();
@@ -91,7 +91,7 @@ export function bindDeviceControls(
     grip = { id: event.pointerId, part, project: device.project, origin: event.clientX, value: device.project === "maple" ? device.position() : 0 };
     canvas.setPointerCapture(event.pointerId);
     canvas.style.cursor = "grabbing";
-    if ((part === "startKey" || part === "transport") && device.project !== "maple") {
+    if (part === "startKey" || part === "transport" || part === "playKey") {
       pressedKey = part;
       pressTime = performance.now();
       device.toggle();
@@ -119,10 +119,10 @@ export function bindDeviceControls(
   function keyDown(event: KeyboardEvent) {
     const device = controls.current;
     if (!device || device.project !== selected()) return;
-    if (device.project !== "maple" && (event.key === " " || event.key === "Enter")) {
+    if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
       if (event.repeat) return;
-      pressedKey = device.project === "arkanoid" ? "startKey" : "transport";
+      pressedKey = device.project === "arkanoid" ? "startKey" : device.project === "maple" ? "playKey" : "transport";
       pressTime = performance.now();
       device.toggle();
     } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
@@ -175,9 +175,10 @@ export function bindDeviceControls(
       stick.rotation.z = THREE.MathUtils.damp(stick.rotation.z, target, 21, dt / 1000);
       const down = grip?.part === pressedKey || now - pressTime < 125;
       const key = hardware[pressedKey];
-      const y = keyHeight[pressedKey] - (down ? .021 : 0);
-      key.position.y = THREE.MathUtils.damp(key.position.y, y, 32, dt / 1000);
-      return now - pressTime < 150 || Math.abs(key.position.y - y) > .0001 || Math.abs(stick.rotation.z - target) > .001;
+      const axis = pressedKey === "playKey" ? "z" : "y";
+      const targetDepth = keyRest[pressedKey] - (down ? .021 : 0);
+      key.position[axis] = THREE.MathUtils.damp(key.position[axis], targetDepth, 32, dt / 1000);
+      return now - pressTime < 150 || Math.abs(key.position[axis] - targetDepth) > .0001 || Math.abs(stick.rotation.z - target) > .001;
     },
     dispose() {
       canvas.removeEventListener("keydown", keyDown);

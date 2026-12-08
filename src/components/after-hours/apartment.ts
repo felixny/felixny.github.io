@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
-import { drawArcade, drawMaple, newRound, displayHeight, displayWidth } from "./displays";
+import { drawMaple } from "./mapleReplay";
+import { createMapleModel } from "./mapleModel";
+import { drawArcade, newRound, displayHeight, displayWidth } from "./displays";
 import { wetWindow } from "./rainWindow";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -286,7 +288,7 @@ function mountModel(source: THREE.Object3D, room: THREE.Group, height: number, x
 export async function createApartment(renderer: THREE.WebGLRenderer) {
   const loader = new GLTFLoader();
   const textures = new THREE.TextureLoader();
-  const [table, chair, daybed, parquetMap, walnutMap, plasterMap, normal, roughness, skyline, environment] = await Promise.all([
+  const [table, chair, daybed, parquetMap, walnutMap, plasterMap, normal, roughness, skyline, environment, groundMap, stoneMap] = await Promise.all([
     loader.loadAsync(assetRoot + "dining_table.glb"),
     loader.loadAsync(assetRoot + "dining_chair_02.glb"),
     loader.loadAsync(assetRoot + "vintage_day_bed.glb"),
@@ -297,8 +299,10 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
     textures.loadAsync(assetRoot + "parquet-roughness.webp"),
     textures.loadAsync(assetRoot + "skyline.webp"),
     new RGBELoader().loadAsync(assetRoot + "interior.hdr"),
+    textures.loadAsync(assetRoot + "maple-ground.webp"),
+    textures.loadAsync(assetRoot + "maple-stone.webp"),
   ]);
-  for (const texture of [parquetMap, walnutMap, plasterMap]) {
+  for (const texture of [parquetMap, walnutMap, plasterMap, groundMap, stoneMap]) {
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -556,7 +560,7 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
   room.add(headset);
 
   const screenMaps = {
-    maple: canvasTexture(displayWidth, displayHeight, ctx => drawMaple(ctx, 0)),
+    maple: canvasTexture(560, 350, ctx => drawMaple(ctx, 0)),
     arkanoid: canvasTexture(displayWidth, displayHeight, ctx => drawArcade(ctx, newRound())),
   };
   function phosphor(id: keyof typeof screenMaps) {
@@ -569,18 +573,19 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
 
   // Wall-mounted shelf, folding kickstand and a rubber-armoured field monitor.
   const field = new THREE.Group();
-  field.position.set(-1.65, 1.29, -2.57);
+  field.position.set(-2.24, 1.293, -2.69);
+  field.scale.setScalar(.86);
   field.rotation.y = 0.13;
-  room.add(box(wood, 1.72, 0.072, 0.79, -1.65, 1.25, -2.56, 0.012));
+  room.add(box(wood, 2.34, 0.072, 1.35, -1.72, 1.25, -2.29, 0.012));
   for (const x of [-2.2, -1.1]) {
     room.add(box(metal, 0.048, 0.43, 0.05, x, 1.04, -2.91));
     room.add(box(metal, 0.048, 0.04, 0.61, x, 1.19, -2.64));
   }
   const enamel = material("#415651", .54, .25);
   field.add(box(dark, .70, .042, .31, 0, .021, 0, .013));
-  field.add(box(metal, .14, .14, .10, 0, .09, -.04, .01));
+  field.add(box(metal, .14, .36, .10, 0, .18, -.04, .01));
   const monitor = new THREE.Group();
-  monitor.position.y = .38;
+  monitor.position.y = .55;
   monitor.rotation.x = -.12;
   monitor.add(box(enamel, .92, .56, .15, 0, 0, 0, .035));
   monitor.add(box(dark, .83, .49, .025, -.016, .006, .078, .018));
@@ -597,6 +602,34 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
     screw.rotation.x = pi / 2;
     monitor.add(screw);
   }
+  const knurl = new THREE.InstancedMesh(new THREE.BoxGeometry(.006,.011,.022), brass, 26);
+  const tooth = new THREE.Object3D();
+  for (let i=0;i<26;i++) {
+    const a = i * 2 * pi / 26;
+    tooth.position.set(Math.sin(a)*.053, Math.cos(a)*.053, .016);
+    tooth.rotation.z = -a;
+    tooth.updateMatrix();
+    knurl.setMatrixAt(i,tooth.matrix);
+  }
+  dial.add(knurl);
+  const playKey = box(brass, .087, .044, .032, .35, -.154, .109, .009);
+  monitor.add(playKey);
+  const label = canvasTexture(320, 92, ctx => {
+    ctx.fillStyle = "#243733"; ctx.fillRect(0,0,320,92);
+    ctx.fillStyle = "#dacaa9"; ctx.font = "bold 48px monospace"; ctx.textAlign = "center";
+    ctx.fillText("MAPLE",160,65);
+  });
+  monitor.add(plane(new THREE.MeshStandardMaterial({ map: label }),.105,.031,.35,.168,.094));
+  for (let i=0;i<5;i++) monitor.add(box(dark,.068,.006,.006,.35,.091+i*.012,.092));
+  const ravine = createMapleModel(wood, groundMap, stoneMap);
+  ravine.group.scale.setScalar(.75);
+  ravine.group.position.set(-1.60,1.288,-1.99);
+  room.add(ravine.group);
+  const plaque = canvasTexture(680, 60, ctx => {
+    ctx.fillStyle="#47392b";ctx.fillRect(0,0,680,60);ctx.fillStyle="#e9d3a5";
+    ctx.textAlign="center";ctx.font="29px Georgia";ctx.fillText("Maple   /   Ravine Crossing",340,40);
+  });
+  ravine.group.add(plane(new THREE.MeshStandardMaterial({map:plaque, roughness:.45}), .91,.077,0,.061,.457));
   field.add(monitor);
   room.add(field);
 
@@ -704,7 +737,7 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
   }
 
   const anchors: Record<ProjectId, THREE.Vector3> = {
-    maple: new THREE.Vector3(-1.65, 2.12, -2.57),
+    maple: new THREE.Vector3(-1.65, 2.04, -2.15),
     arkanoid: new THREE.Vector3(-3.46, 2.31, 2.28),
     evenmint: new THREE.Vector3(-1.62, 1.84, 0.24),
     utamado: new THREE.Vector3(2.18, 2.06, -1.79),
@@ -713,7 +746,7 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
     inkflow: new THREE.Vector3(-3.99, 2.47, -0.32),
   };
   const interactables: Record<ProjectId, THREE.Mesh> = {
-    maple: box(new THREE.MeshBasicMaterial({ visible: false }), .95, .70, .34, -1.65, 1.65, -2.57),
+    maple: box(new THREE.MeshBasicMaterial({ visible: false }), 2.13, .66, 1.06, -1.65, 1.62, -2.24),
     arkanoid: box(new THREE.MeshBasicMaterial({ visible: false }), 1.05, 2.03, .85, -3.46, 1.12, 2.28),
     evenmint: box(new THREE.MeshBasicMaterial({ visible: false }), 1.35, 0.32, 0.9, -1.44, 1.4, 0.18),
     utamado: box(new THREE.MeshBasicMaterial({ visible: false }), 1.78, 0.73, 0.76, 2.03, 1.46, -1.99),
@@ -735,36 +768,6 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
     ledgerMap.needsUpdate = true;
   }
 
-  const hardware = { gameScreen, joystick, startKey, dial, traceScreen, transport };
-  return { scene, hardware, rain, ceiling, screenMaps, exterior, anchors, interactables, ledger, receipt, writeLedger, record, armPivot, focusLight, lamp };
-}
-
-export function disposeApartment(scene: THREE.Scene) {
-  const geometries = new Set<THREE.BufferGeometry>();
-  const materials = new Set<THREE.Material>();
-  const textures = new Set<THREE.Texture>();
-  scene.traverse((object) => {
-    if (object instanceof THREE.Mesh) {
-      geometries.add(object.geometry);
-      const surfaces = Array.isArray(object.material) ? object.material : [object.material];
-      for (const surface of surfaces) materials.add(surface);
-    }
-    if (object instanceof THREE.Light && "shadow" in object) {
-      (object as THREE.DirectionalLight).shadow.dispose();
-    }
-  });
-  if (scene.environment) textures.add(scene.environment);
-  materials.forEach((surface) => {
-    if (surface instanceof THREE.ShaderMaterial) {
-      for (const uniform of Object.values(surface.uniforms)) {
-        if (uniform.value instanceof THREE.Texture) textures.add(uniform.value);
-      }
-    }
-    for (const value of Object.values(surface)) {
-      if (value instanceof THREE.Texture) textures.add(value);
-    }
-    surface.dispose();
-  });
-  textures.forEach((texture) => texture.dispose());
-  geometries.forEach((geometry) => geometry.dispose());
+  const hardware = { gameScreen, joystick, startKey, playKey, dial, traceScreen, transport };
+  return { scene, ravine, hardware, rain, ceiling, screenMaps, exterior, anchors, interactables, ledger, receipt, writeLedger, record, armPivot, focusLight, lamp };
 }

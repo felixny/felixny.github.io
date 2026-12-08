@@ -376,3 +376,15 @@
 .ah-hero:has(.ah-room[data-live]) .ah-object-hint { display: block; font-size: 14px; line-height: 1.55; color: var(--ah-amber); }
 .ah-hero:has(.ah-room[data-live]) .ah-device-demo canvas { display: none; }
 .ah-hero:is([data-focus="maple"], [data-focus="arkanoid"]) .ah-room-canvas canvas { touch-action: none; }
+.ah-maple-transport, .ah-maple-chapters { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 12px; }
+.ah-maple-transport { justify-content: space-between; }
+.ah-maple-transport select, .ah-maple-chapters button { background: #30261f; color: #f2d5b2; border: 1px solid #715744; border-radius: 3px; padding: 5px 9px; font-size: 12px; }
+.ah-maple-chapters button { min-height: 36px; }
+.ah-maple-chapters button:hover { background: #493529; }
+.ah-maple-replay output { min-width: 6ch; font-variant-numeric: tabular-nums; }
+.ah-maple-camera { display: none; position: absolute; right: 16px; bottom: 16px; min-height: 44px; padding: 0 15px; color: #ffdfb8; background: #231d18ed; border: 1px solid #876e52; font-size: 12px; }
+.ah-room[data-live] .ah-maple-camera { display: block; }
+.ah-maple-camera:focus-visible { outline: 2px solid #f5c086; }
+.ah-maple-viewer { width: 100%; aspect-ratio: 1.8; overflow: hidden; border-radius: 4px; background: #302b25 url('/after-hours/maple-work.webp') center / cover; }
+.ah-maple-viewer canvas { display: block; width: 100%; height: 100%; cursor: grab; background: radial-gradient(ellipse at 51% 67%, #574737, #26241f 76%); touch-action: none; }
+.ah-maple-viewer canvas:active { cursor: grabbing; }

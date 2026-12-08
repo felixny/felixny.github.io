@@ -38,6 +38,7 @@ export default function ProjectPage({ params }: Props) {
         <div>
           <h1>{project.name}</h1>
           <p>{project.description}</p>
+          {id === "maple" && <Link className="ah-primary" href="/?project=maple">Explore the crossing in 3D <ArrowUpRight size={16} aria-hidden /></Link>}
           {id === "evenmint" && <a className="ah-primary" href="https://evenmint.vercel.app/">Open Evenmint <ArrowUpRight size={16} aria-hidden /></a>}
           {repository && <a className="ah-primary" href={`https://github.com/felixny/${repository}`}>View source <ArrowUpRight size={16} aria-hidden /></a>}
         </div>

@@ -30,6 +30,10 @@ export default function Room() {
   const [ledgerInput, setLedgerInput] = useState(initialLedger);
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("project") === "maple") {
+      setProject("maple");
+      lastMarker.current = "maple";
+    }
     const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
     const update = () => setShowScene(motion.matches);
     update();
@@ -56,6 +60,11 @@ export default function Room() {
   }, []);
 
   function closeProject() {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("project") === "maple") {
+      url.searchParams.delete("project");
+      window.history.replaceState(window.history.state, "", url);
+    }
     display.current = null;
     setPlaying(false);
     setLedgerInput(initialLedger);
@@ -124,7 +133,7 @@ export default function Room() {
             <p>{details.description}</p>
             {(project === "maple" || project === "utamado" || project === "arkanoid") && <p className="ah-object-hint">{
               project === "arkanoid" ? "Press the amber button to play or pause. Drag the red joystick to steer, or slide across the cabinet screen."
-                : project === "maple" ? "Turn the brass dial by dragging sideways, or touch the monitor to scrub the route."
+                : project === "maple" ? "Watch the hiker cross the ravine. Drag the monitor dial to scrub, or press the key beneath it to resume."
                 : "Press the brass key at the front right of the turntable to cue or pause the record."
             }</p>}
             <ProjectDemo controls={controls} project={project} onScreenUpdate={updateDisplay} onPlayingChange={setPlaying} onLedgerChange={setLedgerInput} />
