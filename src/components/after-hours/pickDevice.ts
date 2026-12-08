@@ -6,6 +6,8 @@ import type { ProjectId } from "./projects";
 type Hardware = Awaited<ReturnType<typeof createApartment>>["hardware"];
 type Part = keyof Hardware;
 const parts: Partial<Record<ProjectId, Part[]>> = {
+  recorder: ["recordKey"],
+  telematics: ["driveDial"],
   arkanoid: ["startKey", "joystick", "gameScreen"],
   maple: ["playKey", "dial", "traceScreen"],
   utamado: ["transport"],
@@ -66,6 +68,7 @@ export function bindDeviceControls(
       steer = THREE.MathUtils.clamp(delta * 10, -1, 1);
       device.steer(steer);
     }
+    if (grip.part === "driveDial" && device.project === "telematics") device.seek(grip.value + delta * 2);
     if (grip.part === "dial" && device.project === "maple") device.seek(grip.value + delta * 2.8);
     if (grip.part === "gameScreen" || grip.part === "traceScreen") {
       const screen = hardware[grip.part];
@@ -88,7 +91,7 @@ export function bindDeviceControls(
     const part = pick(event, device.project);
     if (!part) return;
     canvas.focus({ preventScroll: true });
-    grip = { id: event.pointerId, part, project: device.project, origin: event.clientX, value: device.project === "maple" ? device.position() : 0 };
+    grip = { id: event.pointerId, part, project: device.project, origin: event.clientX, value: device.project === "maple" || device.project === "telematics" ? device.position() : 0 };
     canvas.setPointerCapture(event.pointerId);
     canvas.style.cursor = "grabbing";
     if (part === "startKey" || part === "transport" || part === "playKey") {
@@ -96,6 +99,7 @@ export function bindDeviceControls(
       pressTime = performance.now();
       device.toggle();
     }
+    if (part === "recordKey") device.toggle();
     moveGrip(event);
   }
 
@@ -122,11 +126,13 @@ export function bindDeviceControls(
     if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
       if (event.repeat) return;
-      pressedKey = device.project === "arkanoid" ? "startKey" : device.project === "maple" ? "playKey" : "transport";
-      pressTime = performance.now();
+      if (device.project !== "telematics" && device.project !== "recorder") {
+        pressedKey = device.project === "arkanoid" ? "startKey" : device.project === "maple" ? "playKey" : "transport";
+        pressTime = performance.now();
+      }
       device.toggle();
     } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-      if (device.project === "utamado") return;
+      if (device.project === "utamado" || device.project === "recorder") return;
       event.preventDefault();
       const direction = event.key === "ArrowLeft" ? -1 : 1;
       if (device.project === "arkanoid") {

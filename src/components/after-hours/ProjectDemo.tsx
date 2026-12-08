@@ -120,6 +120,8 @@ function UtamadoDemo({ controls, onPlayingChange }: { controls?: DeviceRef; onPl
   );
 }
 
+import { RecorderDemo, DriveDemo } from "./FieldDemos";
+
 type Props = {
   controls?: DeviceRef;
   project: ProjectId;
@@ -167,6 +169,8 @@ function ScratchpadDemo() {
 }
 
 export default function ProjectDemo({ controls, project, onPlayingChange, onLedgerChange, onScreenUpdate }: Props) {
+  if (project === "recorder") return <RecorderDemo controls={controls} />;
+  if (project === "telematics") return <DriveDemo controls={controls} />;
   if (project === "evenmint") return <EvenmintDemo onLedgerChange={onLedgerChange} />;
   if (project === "utamado") return <UtamadoDemo controls={controls} onPlayingChange={onPlayingChange} />;
   if (project === "pulsepoint") return <PulsePointDemo />;

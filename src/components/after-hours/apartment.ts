@@ -738,7 +738,108 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
     room.add(patch);
   }
 
+  // The recorder sits on a narrow drinks table at the end of the daybed.
+  const recorder = new THREE.Group();
+  recorder.position.set(.93, .685, 2.76);
+  recorder.rotation.y = .22;
+  room.add(recorder);
+  room.add(cylinder(wood,.31,.30,.055,.93,.653,2.76));
+  room.add(cylinder(brass,.027,.035,.53,.93,.37,2.76));
+  room.add(cylinder(dark,.21,.22,.035,.93,.125,2.76));
+  recorder.add(box(dark,.257,.065,.398,0,.038,0,.021));
+  recorder.add(box(metal,.242,.014,.38,0,.073,0,.009));
+  const faceMap = canvasTexture(256,384,ctx => {
+    ctx.fillStyle="#232a2e"; ctx.fillRect(0,0,256,384);
+    ctx.fillStyle="#d7c6a4"; ctx.font="bold 15px sans-serif"; ctx.fillText("FIELD  /  STEREO",19,34);
+    ctx.fillStyle="#94aba3"; ctx.fillRect(22,56,212,115);
+    ctx.fillStyle="#203832"; ctx.font="14px monospace"; ctx.fillText("TAKE 01    48 kHz",33,83);
+    ctx.font="bold 30px monospace";ctx.fillText("00:00:07",35,136);
+    ctx.fillStyle="#ddd5bd";ctx.font="14px monospace";ctx.fillText("L    LEVEL    R",45,223);ctx.fillText("PLAY  /  PAUSE",70,349);
+  });
+  const facePlate = plane(new THREE.MeshStandardMaterial({map:faceMap}),.227,.36,0,.081,0);
+  facePlate.rotation.x=-pi/2; recorder.add(facePlate);
+  const recordKey = cylinder(material("#c73126",.3,.35),.033,.035,.015,0,.09,.09);
+  recorder.add(recordKey);
+  for(const side of [-1,1]){
+    const capsule=new THREE.Group(); capsule.position.set(side*.064,.075,-.205);
+    capsule.rotation.z=side*.69; recorder.add(capsule);
+    capsule.add(cylinder(dark,.031,.029,.085,0,.033,0));
+    for(let i=0;i<7;i++) capsule.add(cylinder(metal,.032,.032,.005,0,.004+i*.011,0));
+  }
+  const lamps=Array.from({length:9},(_,i)=>{
+    const lamp=box(new THREE.MeshStandardMaterial({color:"#304032",emissive:i<7?"#9fd580":"#f3a453"}),.013,.003,.015,(i-4)*.021,.084,.006);
+    recorder.add(lamp);return lamp;
+  });
+  function setLevel(level:number){ lamps.forEach((l,i)=>{(l.material as THREE.MeshStandardMaterial).emissiveIntensity=i<level*9?1.5:.08;}); }
+  setLevel(0);
+
+  const layout=new THREE.Group(); layout.position.set(3.25,.96,-.78); room.add(layout);
+  layout.add(box(wood,1.76,.112,.94,0,0,0,.032));
+  for(const x of [-.74,.74])for(const z of [-.34,.34])layout.add(box(dark,.047,.80,.047,x,-.45,z));
+  const glazing=new THREE.MeshPhysicalMaterial({color:"#d0e2e6",transparent:true,opacity:.065,roughness:.06,metalness:.25,depthWrite:false});
+  const cover=box(glazing,1.72,.43,.89,0,.275,0,.009);
+  cover.castShadow=false; layout.add(cover);
+  for(const x of [-.85,.85]) for(const z of [-.44,.44])
+    layout.add(box(brass,.009,.43,.009,x,.275,z));
+  const roadHeight=(t:number)=>.04-.19*Math.sin(t*Math.PI);
+  const roadMap=canvasTexture(768,404,ctx=>{
+    ctx.fillStyle="#28332e";ctx.fillRect(0,0,768,404);
+    let seed=71;
+    const noise=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+    function stripe(width:number,color:string,dash:number[]){
+      ctx.beginPath();ctx.lineWidth=width;ctx.strokeStyle=color;ctx.setLineDash(dash);
+      for(let i=0;i<=80;i++){const t=i/80;const x=384+(t-.5)*690,y=202+roadHeight(t)*445;if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+      ctx.stroke();
+    }
+    stripe(163,"#b9aa8a",[]);stripe(156,"#252c36",[]);stripe(3,"#d9b56b",[23,14]);
+    for(let i=0;i<15000;i++){ctx.fillStyle=noise()>.5?"#ffffff15":"#00000022";ctx.fillRect(noise()*768,noise()*404,noise()*3+1,1);}
+  });
+  const roadway=plane(new THREE.MeshStandardMaterial({map:roadMap,roughness:.22,metalness:.36}),1.72,.905,0,.059,0);
+  roadway.rotation.x=-pi/2;layout.add(roadway);
+  for(const x of [-.65,0,.65]){
+    layout.add(cylinder(dark,.011,.015,.34,x,.23,-.37));
+    layout.add(box(metal,.023,.018,.12,x,.399,-.318));
+    layout.add(box(new THREE.MeshBasicMaterial({color:"#ffdb9d"}),.054,.014,.055,x,.389,-.27));
+    const pool=new THREE.PointLight("#ffc176",.12,.8);pool.position.set(x,.36,-.27);layout.add(pool);
+  }
+  const driveDial=cylinder(brass,.072,.08,.03,.66,.08,.32,36);layout.add(driveDial);
+  driveDial.add(box(dark,.009,.003,.044,0,.016,.029));
+  const car=new THREE.Group();layout.add(car);
+  const body=new THREE.Group();car.add(body);
+  const carPaint=material("#42777c",.18,.65), carGlass=material("#172a33",.11,.75);
+  body.add(box(carPaint,.31,.063,.14,0,.066,0,.023));
+  body.add(box(carGlass,.153,.051,.119,-.016,.109,0,.022));
+  body.add(box(carPaint,.093,.009,.105,-.02,.135,0,.007));
+  const brake=new THREE.MeshStandardMaterial({color:"#af271c",emissive:"#ff280b"});
+  for(const z of [-.055,.055]){
+    body.add(box(brake,.008,.015,.031,-.151,.069,z));
+    body.add(box(new THREE.MeshBasicMaterial({color:"#fff1bc"}),.009,.014,.031,.151,.074,z));
+    for(const x of [-.094,.093]){
+      const wheel=cylinder(dark,.031,.031,.024,x,.032,Math.sign(z)*.066);
+      wheel.rotation.x=pi/2;car.add(wheel);
+      const hub=cylinder(metal,.017,.017,.002,x,.032,Math.sign(z)*.079);hub.rotation.x=pi/2;car.add(hub);
+    }
+  }
+  const gleam=canvasTexture(96,48,ctx=>{
+    ctx.scale(1,.45);const glow=ctx.createRadialGradient(48,52,0,48,52,47);
+    glow.addColorStop(0,"rgba(255,224,151,.64)");glow.addColorStop(1,"rgba(255,224,151,0)");
+    ctx.fillStyle=glow;ctx.fillRect(0,0,96,108);
+  });
+  for(const z of [-.054,.054]){
+    const reflection=plane(new THREE.MeshBasicMaterial({map:gleam,transparent:true,depthWrite:false}),.30,.067,.245,.003,z);
+    reflection.rotation.x=-pi/2;car.add(reflection);
+  }
+  function poseCar(t:number,brisk:boolean){
+    car.position.set((t-.5)*1.52,.061,roadHeight(t)+.068);
+    car.rotation.y=Math.atan2(.19*Math.PI*Math.cos(Math.PI*t),1.52);
+    body.rotation.x=Math.sin(pi*t)*(brisk?.115:.035);
+    brake.emissiveIntensity=t>(brisk?.36:.15)&&t<.58?2.7:.15;
+    driveDial.rotation.y=-t*pi*1.6;
+  }
+  poseCar(.45,false);
+
   const anchors: Record<ProjectId, THREE.Object3D> = {
+    recorder: facePlate, telematics: roadway,
     maple: traceScreen,
     arkanoid: gameScreen,
     evenmint: ledgerPage,
@@ -748,6 +849,7 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
     inkflow: framedPrint,
   };
   const lightTargets: Record<ProjectId, THREE.Vector3> = {
+    recorder: new THREE.Vector3(.93,.84,2.76), telematics: new THREE.Vector3(3.25,1.19,-.78),
     maple: new THREE.Vector3(-1.65, 2.04, -2.15),
     arkanoid: new THREE.Vector3(-3.46, 2.31, 2.28),
     evenmint: new THREE.Vector3(-1.62, 1.84, 0.24),
@@ -757,6 +859,8 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
     inkflow: new THREE.Vector3(-3.99, 2.47, -0.32),
   };
   const interactables: Record<ProjectId, THREE.Mesh> = {
+    recorder: box(new THREE.MeshBasicMaterial({visible:false}),.32,.18,.46,.93,.75,2.76),
+    telematics: box(new THREE.MeshBasicMaterial({visible:false}),1.73,.43,.91,3.25,1.13,-.78),
     maple: box(new THREE.MeshBasicMaterial({ visible: false }), 2.13, .66, 1.06, -1.65, 1.62, -2.24),
     arkanoid: box(new THREE.MeshBasicMaterial({ visible: false }), 1.05, 2.03, .85, -3.46, 1.12, 2.28),
     evenmint: box(new THREE.MeshBasicMaterial({ visible: false }), 1.35, 0.32, 0.9, -1.44, 1.4, 0.18),
@@ -779,6 +883,6 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
     ledgerMap.needsUpdate = true;
   }
 
-  const hardware = { gameScreen, joystick, startKey, playKey, dial, traceScreen, transport };
-  return { scene, ravine, hardware, rain, ceiling, screenMaps, exterior, anchors, lightTargets, interactables, ledger, receipt, writeLedger, record, armPivot, focusLight, lamp };
+  const hardware = { recordKey, driveDial, gameScreen, joystick, startKey, playKey, dial, traceScreen, transport };
+  return { scene, poseCar, setLevel, ravine, hardware, rain, ceiling, screenMaps, exterior, anchors, lightTargets, interactables, ledger, receipt, writeLedger, record, armPivot, focusLight, lamp };
 }

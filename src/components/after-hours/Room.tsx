@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowDownRight, ArrowLeft, ArrowUpRight, Gamepad2, MapPin, Headphones, Image, ReceiptText, Smartphone, StickyNote } from "lucide-react";
+import { Car, Mic, ArrowDownRight, ArrowLeft, ArrowUpRight, Gamepad2, MapPin, Headphones, Image, ReceiptText, Smartphone, StickyNote } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import type { DeviceControls } from "./deviceControls";
 import ProjectDemo from "./ProjectDemo";
@@ -10,7 +10,7 @@ import { projectIds, projects, type ProjectId } from "./projects";
 import { initialLedger } from "./settlement";
 
 const RoomScene = dynamic(() => import("./RoomScene"), { ssr: false });
-const markerIcons = { evenmint: ReceiptText, utamado: Headphones, "floating-scratchpad": StickyNote, pulsepoint: Smartphone, inkflow: Image, maple: MapPin, arkanoid: Gamepad2 };
+const markerIcons = { recorder: Mic, telematics: Car, evenmint: ReceiptText, utamado: Headphones, "floating-scratchpad": StickyNote, pulsepoint: Smartphone, inkflow: Image, maple: MapPin, arkanoid: Gamepad2 };
 
 export default function Room() {
   const stage = useRef<HTMLDivElement>(null);
@@ -30,9 +30,11 @@ export default function Room() {
   const [ledgerInput, setLedgerInput] = useState(initialLedger);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("project") === "maple") {
-      setProject("maple");
-      lastMarker.current = "maple";
+    const requested = new URLSearchParams(window.location.search).get("project");
+    const initial = projectIds.find(id => id === requested);
+    if (initial) {
+      setProject(initial);
+      lastMarker.current = initial;
     }
     const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
     const update = () => setShowScene(motion.matches);
@@ -61,7 +63,7 @@ export default function Room() {
 
   function closeProject() {
     const url = new URL(window.location.href);
-    if (url.searchParams.get("project") === "maple") {
+    if (url.searchParams.get("project") === project) {
       url.searchParams.delete("project");
       window.history.replaceState(window.history.state, "", url);
     }
@@ -142,6 +144,8 @@ export default function Room() {
                 : project === "maple" ? "Watch the hiker cross the ravine. Drag the monitor dial to scrub, or press the key beneath it to resume."
                 : "Press the brass key at the front right of the turntable to cue or pause the record."
             }</p>}
+            {project === "recorder" && <p className="ah-object-hint">Press the red button on the recorder to hear the interview.</p>}
+            {project === "telematics" && <p className="ah-object-hint">Drag the brass dial to move the car through the corner.</p>}
             <ProjectDemo controls={controls} project={project} onScreenUpdate={updateDisplay} onPlayingChange={setPlaying} onLedgerChange={setLedgerInput} />
             <Link href={`/work/${project}/`} className="ah-text-link">Project story <ArrowUpRight size={15} aria-hidden /></Link>
           </div>

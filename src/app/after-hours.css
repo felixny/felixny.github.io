@@ -403,3 +403,12 @@
 .ah-maple-viewer { width: 100%; aspect-ratio: 1.8; overflow: hidden; border-radius: 4px; background: #302b25 url('/after-hours/maple-work.webp') center / cover; }
 .ah-maple-viewer canvas { display: block; width: 100%; height: 100%; cursor: grab; background: radial-gradient(ellipse at 51% 67%, #574737, #26241f 76%); touch-action: none; }
 .ah-maple-viewer canvas:active { cursor: grabbing; }
+
+.ah-hotspot-recorder { left: var(--recorder-x, 41.72%); top: var(--recorder-y, 68.73%); }
+.ah-hotspot-telematics { left: var(--telematics-x, 73.05%); top: var(--telematics-y, 58.94%); }
+.ah-project-photo-recorder { background-image: url('/after-hours/recorder-work.webp'); }
+.ah-project-photo-telematics { background-image: url('/after-hours/telematics-work.webp'); }
+.ah-field-demo { display: grid; gap: .8rem; }
+.ah-field-demo button, .ah-field-demo select { justify-self: start; background: #362821; color: var(--ah-paper); padding: .5rem .85rem; border: 1px solid #876449; border-radius: 3px; }
+.ah-field-demo label { display: flex; align-items: center; gap: .75rem; }
+.ah-field-demo meter, .ah-field-demo input { width: 100%; accent-color: #dbac7f; }

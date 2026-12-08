@@ -79,6 +79,26 @@ export const projects = {
       ["Track the bounce", "The game keeps the ball’s previous position alongside its velocity so it can respond when a step crosses a boundary."],
     ],
   },
+  recorder: {
+    name: "Voice Recorder", label: "Beside the sofa", summary: "From field interview to transcript on Android.",
+    description: "An Android recorder that keeps an interview organized through pauses and interruptions.",
+    visual: "A pocket field recorder with stereo microphones and a red transport button",
+    detail: "A foreground service records overlapping audio chunks. Room keeps the transcript in sequence, and a background task prepares the summary. The Android prototype uses mock transcription and summary services.",
+    decisions: [
+      ["Keep the thread", "Two seconds of overlap between thirty-second chunks preserve speech near a cut."],
+      ["Listen to a sample", "The exhibit plays a staged interview with a synchronized transcript and a prepared summary."],
+    ],
+  },
+  telematics: {
+    name: "Telematics", label: "At the night drive", summary: "How a driver takes a corner, measured in motion.",
+    description: "A driving-risk prototype that turns synthetic trips into driver profiles and insurance estimates.",
+    visual: "A miniature coupe on a curved strip of wet asphalt under streetlights",
+    detail: "The Python pipeline generates trips, aggregates driver features and trains a random forest to estimate risk. A pricing service uses the score to adjust a sample premium.",
+    decisions: [
+      ["Compare the same road", "Scrub through two illustrative runs. Watch the brake lights, body roll and speed through the bend."],
+      ["Read the score", "The exhibit uses a simplified score for this sample corner. The original model scores aggregated driver histories."],
+    ],
+  },
 } as const;
 
 export type ProjectId = keyof typeof projects;
