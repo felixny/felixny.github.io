@@ -2,20 +2,26 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowDownRight, ArrowLeft, ArrowUpRight, Headphones, Image, ReceiptText, Smartphone, StickyNote } from "lucide-react";
+import { ArrowDownRight, ArrowLeft, ArrowUpRight, Gamepad2, MapPin, Headphones, Image, ReceiptText, Smartphone, StickyNote } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import ProjectDemo from "./ProjectDemo";
 import { projectIds, projects, type ProjectId } from "./projects";
 import { initialLedger } from "./settlement";
 
 const RoomScene = dynamic(() => import("./RoomScene"), { ssr: false });
-const markerIcons = { evenmint: ReceiptText, utamado: Headphones, "floating-scratchpad": StickyNote, pulsepoint: Smartphone, inkflow: Image };
+const markerIcons = { evenmint: ReceiptText, utamado: Headphones, "floating-scratchpad": StickyNote, pulsepoint: Smartphone, inkflow: Image, maple: MapPin, arkanoid: Gamepad2 };
 
 export default function Room() {
   const stage = useRef<HTMLDivElement>(null);
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const lastMarker = useRef<ProjectId | null>(null);
   const markers = useRef<Partial<Record<ProjectId, HTMLAnchorElement | null>>>({});
+  const display = useRef<HTMLCanvasElement | null>(null);
+  const repaint = useRef<(() => void) | null>(null);
+  const updateDisplay = useCallback((canvas: HTMLCanvasElement) => {
+    display.current = canvas;
+    repaint.current?.();
+  }, []);
   const [project, setProject] = useState<ProjectId | null>(null);
   const [showScene, setShowScene] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -34,7 +40,11 @@ export default function Room() {
       detailHeading.current?.focus({ preventScroll: window.matchMedia("(min-width: 820px)").matches });
       return;
     }
-    if (lastMarker.current) markers.current[lastMarker.current]?.focus();
+    if (lastMarker.current) {
+      const marker = markers.current[lastMarker.current];
+      const shortcut = stage.current?.parentElement?.querySelector<HTMLAnchorElement>(`.ah-room-shortcuts a[href="/work/${lastMarker.current}/"]`);
+      (marker?.offsetParent && !stage.current?.querySelector('[aria-pressed="true"]') ? marker : shortcut)?.focus();
+    }
     lastMarker.current = null;
   }, [project]);
 
@@ -44,6 +54,7 @@ export default function Room() {
   }, []);
 
   function closeProject() {
+    display.current = null;
     setPlaying(false);
     setLedgerInput(initialLedger);
     setProject(null);
@@ -69,11 +80,11 @@ export default function Room() {
       <div className="ah-room" ref={stage}>
         {/* The poster and project links also render before the WebGL scene mounts. */}
         <picture>
-          <source media="(prefers-reduced-motion: reduce)" srcSet="/after-hours/apartment.webp" />
+          <source media="(prefers-reduced-motion: reduce)" srcSet={project ? `/after-hours/${project === "floating-scratchpad" ? "scratchpad" : project}-work.webp` : "/after-hours/apartment.webp"} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="ah-room-image" src="/after-hours/apartment-exterior.webp" alt="" width={954} height={811} fetchPriority="high" />
         </picture>
-        {showScene && <RoomScene focus={project} playing={playing} ledgerInput={ledgerInput} stage={stage} onSelect={selectProject} />}
+        {showScene && <RoomScene display={display} repaint={repaint} focus={project} playing={playing} ledgerInput={ledgerInput} stage={stage} onSelect={selectProject} />}
         {!project && projectIds.map((id) => {
           const item = projects[id];
           const Icon = markerIcons[id];
@@ -109,7 +120,7 @@ export default function Room() {
             <button type="button" className="ah-text-link ah-back" onClick={closeProject}><ArrowLeft size={15} aria-hidden /> Back to the room</button>
             <h2 tabIndex={-1} ref={detailHeading}>{details.name}</h2>
             <p>{details.description}</p>
-            <ProjectDemo project={project} onPlayingChange={setPlaying} onLedgerChange={setLedgerInput} />
+            <ProjectDemo project={project} onScreenUpdate={updateDisplay} onPlayingChange={setPlaying} onLedgerChange={setLedgerInput} />
             <Link href={`/work/${project}/`} className="ah-text-link">Project story <ArrowUpRight size={15} aria-hidden /></Link>
           </div>
         ) : (

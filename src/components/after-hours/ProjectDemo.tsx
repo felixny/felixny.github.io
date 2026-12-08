@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { ArrowRight, Headphones, Pause, Play, ReceiptText } from "lucide-react";
 import type { ProjectId } from "./projects";
+import { ArcadeDemo, MapleDemo, type ScreenUpdate } from "./ScreenDemos";
 import { InkFlowDemo, PulsePointDemo } from "./AndroidDemos";
 import { formatCents, initialLedger, settleSample, type LedgerInput } from "./settlement";
 
@@ -118,6 +119,7 @@ function UtamadoDemo({ onPlayingChange }: { onPlayingChange?: (playing: boolean)
 
 type Props = {
   project: ProjectId;
+  onScreenUpdate?: ScreenUpdate;
   onPlayingChange?: (playing: boolean) => void;
   onLedgerChange?: (input: LedgerInput) => void;
 };
@@ -160,10 +162,12 @@ function ScratchpadDemo() {
   );
 }
 
-export default function ProjectDemo({ project, onPlayingChange, onLedgerChange }: Props) {
+export default function ProjectDemo({ project, onPlayingChange, onLedgerChange, onScreenUpdate }: Props) {
   if (project === "evenmint") return <EvenmintDemo onLedgerChange={onLedgerChange} />;
   if (project === "utamado") return <UtamadoDemo onPlayingChange={onPlayingChange} />;
   if (project === "pulsepoint") return <PulsePointDemo />;
   if (project === "inkflow") return <InkFlowDemo />;
+  if (project === "maple") return <MapleDemo update={onScreenUpdate} />;
+  if (project === "arkanoid") return <ArcadeDemo update={onScreenUpdate} />;
   return <ScratchpadDemo />;
 }

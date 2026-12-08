@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
-import { ChevronLeft, ChevronRight, Film, RotateCcw, SkipForward } from "lucide-react";
+import { useEffect, useRef, useState, type MutableRefObject, type RefObject } from "react";
+import { ChevronLeft, ChevronRight, DoorOpen, Film, RotateCcw, SkipForward } from "lucide-react";
 import * as THREE from "three";
 import { createApartment, disposeApartment } from "./apartment";
 import { projectIds, type ProjectId } from "./projects";
@@ -13,13 +13,17 @@ const views = {
   utamado: { yaw: 0.31, pitch: 1.05, distance: 3.59, target: [1.95, 1.51, -1.98] },
   "floating-scratchpad": { yaw: 0.43, pitch: 1.11, distance: 2.05, target: [3.37, 0.79, 1.20] },
   pulsepoint: { yaw: 0.36, pitch: 1.15, distance: 1.22, target: [0.22, 0.87, 1.40] },
+  maple: { yaw: 0.17, pitch: 1.35, distance: 1.87, target: [-1.64, 1.66, -2.55] },
+  arkanoid: { yaw: 0.52, pitch: 1.38, distance: 2.75, target: [-3.46, 1.45, 2.30] },
   inkflow: { yaw: 1.31, pitch: 1.40, distance: 2.14, target: [-4.05, 2.12, -0.31] },
 } as const;
 
-const openingLength = 2050;
+const openingLength = 2850;
 const exteriorView = { yaw: 0.41, pitch: 1.22, height: 1.69, zoom: 0.97 };
 
 type Props = {
+  display: RefObject<HTMLCanvasElement>;
+  repaint: MutableRefObject<(() => void) | null>;
   focus: ProjectId | null;
   playing: boolean;
   ledgerInput: LedgerInput;
@@ -27,7 +31,9 @@ type Props = {
   onSelect: (project: ProjectId) => void;
 };
 
-export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect }: Props) {
+export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect, display, repaint }: Props) {
+  const [inside, setInside] = useState(false);
+  const insideView = useRef(false);
   const mount = useRef<HTMLDivElement>(null);
   const selection = useRef(focus);
   const audioPlaying = useRef(playing);
@@ -39,12 +45,13 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
   const playOpening = useRef<() => void>();
 
   useEffect(() => {
+    insideView.current = inside;
     selection.current = focus;
     audioPlaying.current = playing;
     ledgerValues.current = ledgerInput;
     selectProject.current = onSelect;
     redraw.current?.();
-  }, [focus, playing, ledgerInput, onSelect]);
+  }, [focus, playing, ledgerInput, onSelect, inside]);
 
   useEffect(() => {
     const container = mount.current;
@@ -71,8 +78,11 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         return;
       }
 
-      const { scene, exterior, anchors, interactables, ledger, receipt, writeLedger, record, armPivot, focusLight, lamp } = apartment;
+      const { scene, exterior, anchors, interactables, receipt, writeLedger, record, armPivot, focusLight, lamp } = apartment;
       const hitTargets = projectIds.map((project) => interactables[project]);
+      let displayDirty = true;
+      let idleTimer: ReturnType<typeof setTimeout> | undefined;
+      let visible = true;
       const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 65);
       const position = new THREE.Spherical(views.wide.distance, views.wide.pitch, views.wide.yaw);
       const aim = new THREE.Vector3(...views.wide.target);
@@ -91,12 +101,21 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
       let printed = ledgerValues.current;
       let receiptChangedAt = -Infinity;
       let recordSpeed = 0;
+      let cueProgress = 0;
+      let wasInside = false;
+      let headYaw = 0;
+      let headPitch = 0;
+      const seat = new THREE.Vector3(2.73, 1.75, 2.81);
       let activeFocus: ProjectId | null = null;
+      const startAim = new THREE.Vector3();
+      const startPose = new THREE.Spherical();
+      let travelStarted = -Infinity;
       let pointer: { id: number; x: number; y: number; moved: boolean } | null = null;
       let resize: ResizeObserver | undefined;
 
       function schedule() {
-        if (frame === null) frame = requestAnimationFrame(render);
+        clearTimeout(idleTimer);
+        if (visible && !document.hidden && frame === null) frame = requestAnimationFrame(render);
       }
 
       function poseExterior(progress: number) {
@@ -109,7 +128,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         exterior.side.position.y = 0.104 - 3.43 * THREE.MathUtils.smoothstep(progress, 0.26, 0.87);
         exterior.roof.position.y = 3.48 + 2.28 * THREE.MathUtils.smoothstep(progress, 0.04, 0.59);
         for (const surface of exterior.roofMaterials) surface.opacity = 1 - THREE.MathUtils.smoothstep(progress, 0.22, 0.62);
-        lamp.intensity = 3 + 30 * THREE.MathUtils.smoothstep(progress, 0.29, 0.87);
+        lamp.intensity = 3 + 21 * THREE.MathUtils.smoothstep(progress, 0.29, 0.87);
       }
 
       function openingProgress(now: number, project: ProjectId | null) {
@@ -132,18 +151,48 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         poseExterior(progress);
         const view = views[project ?? "wide"];
         const swing = THREE.MathUtils.smoothstep(progress, 0.04, 0.97);
-        const yaw = project ? view.yaw : THREE.MathUtils.lerp(exteriorView.yaw, orbitYaw, swing);
-        const pitch = project ? view.pitch : THREE.MathUtils.lerp(exteriorView.pitch, orbitPitch, swing);
-        const distance = project ? view.distance * Math.max(1, 0.87 / camera.aspect) : wideDistance * THREE.MathUtils.lerp(exteriorView.zoom, 1, swing);
+        let yaw = project ? view.yaw : THREE.MathUtils.lerp(exteriorView.yaw, orbitYaw, swing);
+        let pitch = project ? view.pitch : THREE.MathUtils.lerp(exteriorView.pitch, orbitPitch, swing);
+        let distance = project ? view.distance * Math.max(1, 0.87 / camera.aspect) : wideDistance * THREE.MathUtils.lerp(exteriorView.zoom, 1, swing);
         const [targetX, targetY, targetZ] = view.target;
         nextAim.set(targetX, project ? targetY : THREE.MathUtils.lerp(exteriorView.height, targetY, swing), targetZ);
+        const seated = !project && insideView.current;
+        if (seated) room.dataset.inside = "true";
+        else delete room.dataset.inside;
+        if (seated) {
+          yaw = .53 + headYaw;
+          pitch = 1.50 + headPitch;
+          distance = 4.85;
+          nextAim.setFromSphericalCoords(distance, pitch, yaw).multiplyScalar(-1).add(seat);
+        }
+        const changedView = wasInside !== seated || activeFocus !== project;
+        wasInside = seated;
+        if (changedView) {
+          startAim.copy(aim);
+          startPose.copy(position);
+          travelStarted = now;
+          displayDirty = true;
+        }
+        const travel = Math.min(1, (now - travelStarted) / 1150);
+        const ease = THREE.MathUtils.smootherstep(travel, 0, 1);
         const fraction = opening ? 1 : 1 - Math.exp(-dt / 132);
-        position.theta = THREE.MathUtils.lerp(position.theta, yaw, fraction);
-        position.phi = THREE.MathUtils.lerp(position.phi, pitch, fraction);
-        position.radius = THREE.MathUtils.lerp(position.radius, distance, fraction);
-        aim.lerp(nextAim, fraction);
+        if (travel < 1 && !opening) {
+          // Separate the pan and dolly slightly, keeping clearance over the furniture.
+          aim.lerpVectors(startAim, nextAim, ease);
+          aim.y += Math.sin(ease * Math.PI) * .25;
+          position.theta = THREE.MathUtils.lerp(startPose.theta, yaw, ease);
+          position.phi = THREE.MathUtils.lerp(startPose.phi, pitch, ease);
+          position.radius = THREE.MathUtils.lerp(startPose.radius, distance, THREE.MathUtils.smootherstep(travel, .06, 1));
+        } else {
+          position.theta = THREE.MathUtils.lerp(position.theta, yaw, fraction);
+          position.phi = THREE.MathUtils.lerp(position.phi, pitch, fraction);
+          position.radius = THREE.MathUtils.lerp(position.radius, distance, fraction);
+          aim.lerp(nextAim, fraction);
+        }
         camera.position.setFromSpherical(position).add(aim);
+        if (seated && travel === 1) camera.position.copy(seat);
         camera.lookAt(aim);
+        apartment.ceiling.visible = seated && camera.position.y < 3.35 && Math.abs(camera.position.x) < 4.2 && Math.abs(camera.position.z) < 3.03;
 
         if (activeFocus !== project) {
           activeFocus = project;
@@ -152,9 +201,6 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
             focusLight.color.set(project === "utamado" || project === "pulsepoint" ? "#a4bfff" : "#ffcf9d");
           }
         }
-        const lift = project === "evenmint" ? 1.39 : 1.29;
-        ledger.position.y = THREE.MathUtils.lerp(ledger.position.y, lift, fraction);
-        ledger.rotation.x = THREE.MathUtils.lerp(ledger.rotation.x, project === "evenmint" ? -0.13 : 0, fraction);
         if (printed !== ledgerValues.current) {
           printed = ledgerValues.current;
           writeLedger(printed);
@@ -166,16 +212,25 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         receipt.rotation.z = -0.42 + 0.18 * nudge;
         focusLight.intensity = THREE.MathUtils.lerp(focusLight.intensity, project ? 5.4 : 0, fraction);
         const spinning = project === "utamado" && audioPlaying.current;
-        const targetSpeed = spinning ? 0.0035 : 0;
-        const armAngle = spinning ? -0.51 : 0.19;
+        const targetSpeed = spinning ? Math.PI * 2 / 1800 : 0; // 33⅓ rpm, radians per millisecond.
+        cueProgress = THREE.MathUtils.clamp(cueProgress + (spinning ? dt : -dt) / 820, 0, 1);
+        const armAngle = THREE.MathUtils.lerp(.19, -.51, THREE.MathUtils.smootherstep(cueProgress, .16, .82));
         recordSpeed = THREE.MathUtils.lerp(recordSpeed, targetSpeed, fraction);
         if (!spinning && recordSpeed < 0.00007) recordSpeed = 0;
-        record.rotation.y += Math.min(dt, 50) * recordSpeed;
+        record.rotation.y -= dt * recordSpeed;
         armPivot.rotation.y = THREE.MathUtils.lerp(armPivot.rotation.y, armAngle, fraction);
-        armPivot.rotation.z = THREE.MathUtils.lerp(armPivot.rotation.z, spinning ? 0.095 : 0, fraction);
+        const raised = THREE.MathUtils.smoothstep(cueProgress, 0, .18) * (1 - THREE.MathUtils.smoothstep(cueProgress, .78, 1));
+        armPivot.rotation.x = -.12 * raised + .093 * THREE.MathUtils.smoothstep(cueProgress, .79, 1);
 
+        if (displayDirty && display.current && (project === "arkanoid" || project === "maple")) {
+          const map = apartment.screenMaps[project];
+          (map.image as HTMLCanvasElement).getContext("2d")?.drawImage(display.current, 0, 0);
+          map.needsUpdate = true;
+          displayDirty = false;
+        }
+        apartment.rain.uniforms.seconds.value = now / 1000;
         surface.render(scene, camera);
-        if (!project && position.radius > wideDistance * 0.80) {
+        if (!seated && !project && position.radius > wideDistance * 0.80) {
           for (const id of projectIds) {
             projected.copy(anchors[id]).project(camera);
             const x = THREE.MathUtils.clamp((projected.x + 1) * 50, 18, 82);
@@ -185,10 +240,13 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
           }
         }
         const remaining = Math.abs(position.theta - yaw) + Math.abs(position.phi - pitch) +
-          Math.abs(position.radius - distance) + aim.distanceTo(nextAim) + Math.abs(ledger.position.y - lift) +
+          Math.abs(position.radius - distance) + aim.distanceTo(nextAim) +
           Math.abs(armPivot.rotation.y - armAngle) + recordSpeed * 10;
-        if (opening || spinning || paperMotion < 1 || remaining > 0.001) schedule();
-        else last = 0;
+        if (travel < 1 || opening || spinning || cueProgress > 0 || paperMotion < 1 || remaining > 0.001) schedule();
+        else {
+          last = 0;
+          if (!project || project === "maple" || project === "utamado") idleTimer = setTimeout(schedule, 90);
+        }
       }
 
       function measure() {
@@ -230,6 +288,12 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         pointer.x = event.clientX;
         pointer.y = event.clientY;
         canvas.style.cursor = "grabbing";
+        if (insideView.current) {
+          headYaw = THREE.MathUtils.clamp(headYaw + dx * .0035, -.95, .85);
+          headPitch = THREE.MathUtils.clamp(headPitch - dy * .0025, -.38, .32);
+          schedule();
+          return;
+        }
         orbitYaw = THREE.MathUtils.clamp(orbitYaw - dx * 0.007, -0.42, 1.34);
         if (event.pointerType !== "touch") orbitPitch = THREE.MathUtils.clamp(orbitPitch - dy * 0.005, 0.68, 1.26);
         schedule();
@@ -257,7 +321,18 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         schedule();
       }
 
+      const visibility = new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        schedule();
+      });
+      visibility.observe(room);
+      document.addEventListener("visibilitychange", schedule);
+      repaint.current = () => { displayDirty = true; schedule(); };
       teardown = () => {
+        clearTimeout(idleTimer);
+        visibility.disconnect();
+        document.removeEventListener("visibilitychange", schedule);
+        repaint.current = null;
         if (frame !== null) cancelAnimationFrame(frame);
         resize?.disconnect();
         canvas.removeEventListener("webglcontextlost", loseContext);
@@ -267,6 +342,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         canvas.removeEventListener("pointercancel", endDrag);
         canvas.remove();
         delete room.dataset.live;
+        delete room.dataset.inside;
         delete room.dataset.opening;
         for (const id of projectIds) {
           room.style.removeProperty(`--${id}-x`);
@@ -285,15 +361,15 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
       redraw.current = schedule;
       turn.current = (delta) => {
         finishOpening();
-        orbitYaw = THREE.MathUtils.clamp(orbitYaw + delta, -0.42, 1.34);
+        if (insideView.current) headYaw = THREE.MathUtils.clamp(headYaw + delta, -.95, .85);
+        else orbitYaw = THREE.MathUtils.clamp(orbitYaw + delta, -0.42, 1.34);
         schedule();
       };
       reset.current = () => {
         finishOpening();
+        headYaw = headPitch = 0;
         orbitYaw = views.wide.yaw;
         orbitPitch = views.wide.pitch;
-        position.theta = orbitYaw;
-        position.phi = orbitPitch;
         schedule();
       };
       playOpening.current = () => {
@@ -336,12 +412,12 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
       teardown?.();
       renderer?.dispose();
     };
-  }, [stage]);
+  }, [stage, display, repaint]);
 
   return (
     <>
       <div className="ah-room-canvas" ref={mount} aria-hidden="true" />
-      {!focus && (
+      {!focus && !inside && (
         <button className="ah-room-opening" type="button" onClick={() => playOpening.current?.()}>
           <span className="ah-replay"><Film size={14} aria-hidden /> Replay opening</span>
           <span className="ah-skip-opening"><SkipForward size={14} aria-hidden /> Skip opening</span>
@@ -349,10 +425,14 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
       )}
       {!focus && (
         <div className="ah-room-controls" aria-label="Room camera">
+          <button className="ah-view-switch" type="button" aria-pressed={inside} onClick={() => {
+            if (stage.current?.dataset.opening) playOpening.current?.();
+            setInside(value => !value);
+          }}><DoorOpen size={15} aria-hidden /> {inside ? "Room overview" : "Step inside"}</button>
           <button type="button" aria-label="Rotate room left" onClick={() => turn.current?.(0.32)}><ChevronLeft size={18} aria-hidden /></button>
           <button type="button" aria-label="Reset room angle" onClick={() => reset.current?.()}><RotateCcw size={15} aria-hidden /></button>
           <button type="button" aria-label="Rotate room right" onClick={() => turn.current?.(-0.32)}><ChevronRight size={18} aria-hidden /></button>
-          <span>Drag to orbit</span>
+          <span>{inside ? "Drag to look" : "Drag to orbit"}</span>
         </div>
       )}
     </>

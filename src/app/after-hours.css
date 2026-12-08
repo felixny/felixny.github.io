@@ -345,3 +345,29 @@
   .ah-resume p, .ah-resume a { color: #252525; }
   .ah-resume section { break-inside: avoid; }
 }
+
+.ah-hotspot-maple { left: var(--maple-x, 49%); top: var(--maple-y, 33%); }
+.ah-hotspot-arkanoid { left: var(--arkanoid-x, 21%); top: var(--arkanoid-y, 49%); }
+.ah-project-photo-maple { background-image: url('/after-hours/maple-work.webp'); }
+.ah-project-photo-arkanoid { background-image: url('/after-hours/arkanoid-work.webp'); }
+.ah-device-demo { display: grid; gap: 10px; }
+.ah-device-demo canvas { width: 100%; height: auto; border-radius: 4px; }
+.ah-device-demo canvas[tabindex] { touch-action: none; }
+.ah-device-demo label { display: flex; align-items: center; gap: 11px; font-size: 12px; }
+.ah-device-demo input { min-width: 0; flex: 1; accent-color: var(--ah-amber); }
+.ah-device-demo small { color: var(--ah-muted); }
+
+.ah-room .ah-hotspot { width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center; border-radius: 50%; background: #221a16de; }
+.ah-hotspot-icon { border: 0; }
+.ah-hotspot-arrow { display: none; }
+.ah-room .ah-hotspot-text { display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 6px 10px; background: #201915f2; border: 1px solid #927459; border-radius: 3px; }
+.ah-room .ah-hotspot:is(:hover,:focus-visible) { z-index: 3; }
+.ah-room .ah-hotspot:is(:hover,:focus-visible) .ah-hotspot-text { display: grid; }
+@media (min-width: 820px) {
+  .ah-hero[data-focus="wide"] { grid-template-areas: "intro room" "intro shortcuts"; grid-template-rows: 1fr auto; }
+  .ah-room-shortcuts { display: flex; grid-area: shortcuts; flex-wrap: wrap; gap: 0 17px; padding: 5px 22px; border-top: 1px solid var(--ah-line); }
+  .ah-room-shortcuts a { display: inline-flex; align-items: center; min-height: 32px; color: var(--ah-muted); font-size: 12px; }
+  .ah-room-shortcuts a:hover { color: var(--ah-amber); }
+}
+.ah-room[data-inside] .ah-hotspot { display: none; }
+.ah-room-controls .ah-view-switch { display: inline-flex; gap: 7px; padding: 0 12px; border-right: 1px solid #66534c; color: #ffdab8; font-size: 12px; }

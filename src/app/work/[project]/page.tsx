@@ -29,6 +29,8 @@ export default function ProjectPage({ params }: Props) {
   const otherId = projectIds[(projectIds.indexOf(id) + 1) % projectIds.length];
   const androidRepository = id === "pulsepoint" ? "PulsePoint" : id === "inkflow" ? "InkFlow" : null;
 
+  const repository = id === "arkanoid" ? "Arkanoid" : androidRepository;
+
   return (
     <main id="main-content" tabIndex={-1} className="ah-shell ah-case">
       <Link className="ah-text-link" href="/#work"><ArrowLeft size={15} aria-hidden /> Selected work</Link>
@@ -37,7 +39,7 @@ export default function ProjectPage({ params }: Props) {
           <h1>{project.name}</h1>
           <p>{project.description}</p>
           {id === "evenmint" && <a className="ah-primary" href="https://evenmint.vercel.app/">Open Evenmint <ArrowUpRight size={16} aria-hidden /></a>}
-          {androidRepository && <a className="ah-primary" href={`https://github.com/felixny/${androidRepository}`}>View source <ArrowUpRight size={16} aria-hidden /></a>}
+          {repository && <a className="ah-primary" href={`https://github.com/felixny/${repository}`}>View source <ArrowUpRight size={16} aria-hidden /></a>}
         </div>
         <div className={`ah-project-photo ah-project-photo-${id}`} role="img" aria-label={project.visual} />
       </div>

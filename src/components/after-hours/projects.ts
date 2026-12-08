@@ -59,6 +59,26 @@ export const projects = {
       ["Support older Android devices", "Devices with runtime-shader support use the ink effect. The library falls back to an alpha fade on older devices while preserving the same Compose API."],
     ],
   },
+  maple: {
+    name: "Maple", label: "On the field monitor", summary: "A desktop console for minimap tracking and replay.",
+    description: "An Electron console that shows positions measured from a minimap by a Python tracking process.",
+    visual: "Maple’s route drawn on a field monitor by the apartment window",
+    detail: "Maple brings tracking and replay into one desktop workspace. The minimap gives a small position change a visible location, which makes a recorded route easier to inspect.",
+    decisions: [
+      ["Stream positions to the desktop", "The Python tracker sends position updates over a WebSocket. The Electron interface draws those coordinates on the minimap."],
+      ["Inspect a route", "The desktop tool includes a routine editor and replay controls. The portfolio sample uses an invented ten-second route you can scrub one tenth of a second at a time."],
+    ],
+  },
+  arkanoid: {
+    name: "Arkanoid", label: "At the arcade cabinet", summary: "A brick breaker written in C++ and OpenGL.",
+    description: "A desktop arcade game built around a paddle, a ball, and a wall of breakable bricks.",
+    visual: "A walnut-sided arcade cabinet with Arkanoid on its screen",
+    detail: "I built a version of Arkanoid in C++ using OpenGL and GLUT. A short round makes the movement and collision rules easy to see. The cabinet here runs a browser adaptation.",
+    decisions: [
+      ["Draw the playfield", "The desktop game draws the paddle, ball, and blocks with OpenGL, then swaps buffers to present the frame."],
+      ["Track the bounce", "The game keeps the ball’s previous position alongside its velocity so it can respond when a step crosses a boundary."],
+    ],
+  },
 } as const;
 
 export type ProjectId = keyof typeof projects;
