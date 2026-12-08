@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Car, Mic, ArrowDownRight, ArrowLeft, ArrowUpRight, Gamepad2, MapPin, Headphones, Image, ReceiptText, Smartphone, StickyNote } from "lucide-react";
+import { Car, Globe, ArrowDownRight, ArrowLeft, ArrowUpRight, Gamepad2, MapPin, Headphones, Image, ReceiptText, Smartphone, StickyNote } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import type { DeviceControls } from "./deviceControls";
 import ProjectDemo from "./ProjectDemo";
@@ -10,7 +10,7 @@ import { projectIds, projects, type ProjectId } from "./projects";
 import { initialLedger } from "./settlement";
 
 const RoomScene = dynamic(() => import("./RoomScene"), { ssr: false });
-const markerIcons = { recorder: Mic, telematics: Car, evenmint: ReceiptText, utamado: Headphones, "floating-scratchpad": StickyNote, pulsepoint: Smartphone, inkflow: Image, maple: MapPin, arkanoid: Gamepad2 };
+const markerIcons = { travel: Globe, telematics: Car, evenmint: ReceiptText, utamado: Headphones, "floating-scratchpad": StickyNote, pulsepoint: Smartphone, inkflow: Image, maple: MapPin, arkanoid: Gamepad2 };
 
 export default function Room() {
   const stage = useRef<HTMLDivElement>(null);
@@ -144,7 +144,7 @@ export default function Room() {
                 : project === "maple" ? "Watch the hiker cross the ravine. Drag the monitor dial to scrub, or press the key beneath it to resume."
                 : "Press the brass key at the front right of the turntable to cue or pause the record."
             }</p>}
-            {project === "recorder" && <p className="ah-object-hint">Press the red button on the recorder to hear the interview.</p>}
+            {project === "travel" && <p className="ah-object-hint">Drag the globe to spin it. Tap a brass pin to draw a postcard, then tap the card to turn it over.</p>}
             {project === "telematics" && <p className="ah-object-hint">Drag the brass dial to move the car through the corner.</p>}
             <ProjectDemo controls={controls} project={project} onScreenUpdate={updateDisplay} onPlayingChange={setPlaying} onLedgerChange={setLedgerInput} />
             <Link href={`/work/${project}/`} className="ah-text-link">Project story <ArrowUpRight size={15} aria-hidden /></Link>

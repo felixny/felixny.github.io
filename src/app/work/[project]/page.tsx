@@ -29,7 +29,7 @@ export default function ProjectPage({ params }: Props) {
   const otherId = projectIds[(projectIds.indexOf(id) + 1) % projectIds.length];
   const androidRepository = id === "pulsepoint" ? "PulsePoint" : id === "inkflow" ? "InkFlow" : null;
 
-  const repository = id === "arkanoid" ? "Arkanoid" : id === "telematics" ? id : id === "recorder" ? "voice-app" : androidRepository;
+  const repository = id === "arkanoid" ? "Arkanoid" : id === "telematics" ? id : id === "travel" ? "travel-bucketlist-app" : androidRepository;
 
   return (
     <main id="main-content" tabIndex={-1} className="ah-shell ah-case">
@@ -38,7 +38,7 @@ export default function ProjectPage({ params }: Props) {
         <div>
           <h1>{project.name}</h1>
           <p>{project.description}</p>
-          {(id === "recorder" || id === "telematics") && <Link className="ah-primary" href={`/?project=${id}`}>Try it in the apartment <ArrowUpRight size={16} aria-hidden /></Link>}
+          {(id === "travel" || id === "telematics") && <Link className="ah-primary" href={`/?project=${id}`}>Try it in the apartment <ArrowUpRight size={16} aria-hidden /></Link>}
           {id === "maple" && <Link className="ah-primary" href="/?project=maple">Explore the crossing in 3D <ArrowUpRight size={16} aria-hidden /></Link>}
           {id === "evenmint" && <a className="ah-primary" href="https://evenmint.vercel.app/">Open Evenmint <ArrowUpRight size={16} aria-hidden /></a>}
           {repository && <a className="ah-primary" href={`https://github.com/felixny/${repository}`}>View source <ArrowUpRight size={16} aria-hidden /></a>}

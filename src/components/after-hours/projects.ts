@@ -79,14 +79,14 @@ export const projects = {
       ["Track the bounce", "The game keeps the ball’s previous position alongside its velocity so it can respond when a step crosses a boundary."],
     ],
   },
-  recorder: {
-    name: "Voice Recorder", label: "Beside the sofa", summary: "From field interview to transcript on Android.",
-    description: "An Android recorder that keeps an interview organized through pauses and interruptions.",
-    visual: "A pocket field recorder with stereo microphones and a red transport button",
-    detail: "A foreground service records overlapping audio chunks. Room keeps the transcript in sequence, and a background task prepares the summary. The Android prototype uses mock transcription and summary services.",
+  travel: {
+    name: "Travel Bucket List", label: "At the globe", summary: "A place to collect destinations and travel photos.",
+    description: "A full-stack trip planner for collecting destinations, organizing photos and finding the next stop.",
+    visual: "A printed globe in a brass stand with a box of destination postcards",
+    detail: "The travel app pairs a React interface with an Express API. Travelers can search their destinations by country or region and keep photos with each place.",
     decisions: [
-      ["Keep the thread", "Two seconds of overlap between thirty-second chunks preserve speech near a cut."],
-      ["Listen to a sample", "The exhibit plays a staged interview with a synchronized transcript and a prepared summary."],
+      ["Keep travel photos with each destination", "Supabase handles sign-in and the API issues signed upload URLs for photo storage in S3."],
+      ["Plan a sample trip", "Spin the apartment globe, open a destination postcard and save a few stops. The exhibit keeps this sample itinerary for the current visit."],
     ],
   },
   telematics: {

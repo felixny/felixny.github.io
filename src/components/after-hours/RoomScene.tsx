@@ -11,7 +11,7 @@ import type { DeviceRef } from "./deviceControls";
 import type { LedgerInput } from "./settlement";
 
 const views = {
-  recorder: { yaw: .28, pitch: .62, distance: .97, target: [.93,.70,2.76] },
+  travel: { yaw: .22, pitch: 1.08, distance: 1.20, target: [.93,.89,2.76] },
   telematics: { yaw: .36, pitch: .94, distance: 2.08, target: [3.25,1.10,-.78] },
   wide: { yaw: 0.68, pitch: 1.01, distance: 15.6, target: [0, 1.23, 0] },
   evenmint: { yaw: 0.31, pitch: 0.84, distance: 3.68, target: [-1.58, 1.09, 0.18] },
@@ -104,7 +104,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
       const ray = new THREE.Raycaster();
       const cursor = new THREE.Vector2();
       const canvas = surface.domElement;
-      const device = bindDeviceControls(canvas, camera, apartment.hardware, controls, () => selection.current, schedule);
+      const device = bindDeviceControls(canvas, camera, apartment.hardware, apartment.spinGlobe, controls, () => selection.current, schedule);
       let orbitYaw: number = views.wide.yaw;
       let orbitPitch: number = views.wide.pitch;
       let wideDistance: number = views.wide.distance;
@@ -222,7 +222,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
 
         if (activeFocus !== project) {
           activeFocus = project;
-          const instruction = project === "recorder" ? "Field recorder. Press Space to play or pause the interview."
+          const instruction = project === "travel" ? "Travel globe. Arrow keys choose a destination. Space flips the postcard."
             : project === "telematics" ? "Night drive. Drag the brass dial or use the arrow keys to scrub. Press Space to change driving style."
             : project === "arkanoid" ? "Arcade cabinet. Space to play or pause. Hold the arrow keys to steer."
             : project === "maple" ? "Maple replay. Space plays or pauses. Arrow keys scrub through the crossing."
@@ -264,7 +264,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         }
         const deviceState = controls.current;
         if (project === "telematics" && deviceState?.project === project) apartment.poseCar(deviceState.position(), deviceState.brisk());
-        if (project === "recorder" && deviceState?.project === project) apartment.setLevel(deviceState.level());
+        const globeMoving = project === "travel" && deviceState?.project === project && apartment.poseGlobe(dt, deviceState.current());
         const hardwareMoving = device.pose(dt, now);
         apartment.rain.uniforms.seconds.value = now / 1000;
         surface.render(scene, camera);
@@ -282,10 +282,10 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         const remaining = Math.abs(position.theta - yaw) + Math.abs(position.phi - pitch) +
           Math.abs(position.radius - distance) + aim.distanceTo(nextAim) +
           Math.abs(armPivot.rotation.y - armAngle) + recordSpeed * 10;
-        if (hardwareMoving || travel < 1 || opening || spinning || cueProgress > 0 || paperMotion < 1 || remaining > 0.001) schedule();
+        if (globeMoving || hardwareMoving || travel < 1 || opening || spinning || cueProgress > 0 || paperMotion < 1 || remaining > 0.001) schedule();
         else {
           last = 0;
-          if (!project || project === "recorder" || project === "telematics" || project === "maple" || project === "utamado") idleTimer = setTimeout(schedule, 90);
+          if (!project || project === "travel" || project === "telematics" || project === "maple" || project === "utamado") idleTimer = setTimeout(schedule, 90);
         }
       }
 
@@ -459,7 +459,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
 
   return (
     <>
-      <div className="ah-room-canvas" ref={mount} aria-hidden={focus !== "recorder" && focus !== "telematics" && focus !== "arkanoid" && focus !== "maple" && focus !== "utamado"} />
+      <div className="ah-room-canvas" ref={mount} aria-hidden={focus !== "travel" && focus !== "telematics" && focus !== "arkanoid" && focus !== "maple" && focus !== "utamado"} />
       {focus === "maple" && <button className="ah-maple-camera" type="button" aria-pressed={following} onClick={() => setFollowing(value => !value)}>
         {following ? "Show whole model" : "Follow hiker"}
       </button>}

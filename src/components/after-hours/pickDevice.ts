@@ -1,3 +1,4 @@
+import { destinations } from "./destinations";
 import * as THREE from "three";
 import type { createApartment } from "./apartment";
 import type { DeviceRef } from "./deviceControls";
@@ -6,7 +7,7 @@ import type { ProjectId } from "./projects";
 type Hardware = Awaited<ReturnType<typeof createApartment>>["hardware"];
 type Part = keyof Hardware;
 const parts: Partial<Record<ProjectId, Part[]>> = {
-  recorder: ["recordKey"],
+  travel: ["globe", "card"],
   telematics: ["driveDial"],
   arkanoid: ["startKey", "joystick", "gameScreen"],
   maple: ["playKey", "dial", "traceScreen"],
@@ -17,6 +18,7 @@ export function bindDeviceControls(
   canvas: HTMLCanvasElement,
   camera: THREE.PerspectiveCamera,
   hardware: Hardware,
+  spinGlobe: (delta:number)=>void,
   controls: DeviceRef,
   selected: () => ProjectId | null,
   redraw: () => void,
@@ -45,6 +47,7 @@ export function bindDeviceControls(
   function pick(event: PointerEvent, project: ProjectId) {
     const available = parts[project] ?? [];
     const rect = setRay(event);
+    if(project==="travel") return available.find(part=>ray.intersectObject(hardware[part],true).length>0);
     // Give small physical buttons a finger-sized hit area centered on the projected mesh.
     let nearest: Part | undefined;
     let best = event.pointerType === "touch" ? 24 : 13;
@@ -64,6 +67,10 @@ export function bindDeviceControls(
     if (!grip || grip.id !== event.pointerId || grip.project !== device?.project) return;
     const rect = setRay(event);
     const delta = (event.clientX - grip.origin) / rect.width;
+    if(grip.part==="globe" && device.project==="travel" && event.type==="pointermove"){
+      spinGlobe((event.clientX-grip.origin)*.017);
+      grip.origin=event.clientX;
+    }
     if (grip.part === "joystick" && device.project === "arkanoid") {
       steer = THREE.MathUtils.clamp(delta * 10, -1, 1);
       device.steer(steer);
@@ -99,7 +106,15 @@ export function bindDeviceControls(
       pressTime = performance.now();
       device.toggle();
     }
-    if (part === "recordKey") device.toggle();
+    if (device.project==="travel"){
+      if(part==="card") device.toggle();
+      if(part==="globe"){
+        const hit=ray.intersectObject(hardware.globe,true)[0];
+        const destination=hit?.object.userData.destination;
+        if(typeof destination==="number") device.select(destination);
+        else spinGlobe(0);
+      }
+    }
     moveGrip(event);
   }
 
@@ -126,20 +141,21 @@ export function bindDeviceControls(
     if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
       if (event.repeat) return;
-      if (device.project !== "telematics" && device.project !== "recorder") {
+      if (device.project !== "telematics" && device.project !== "travel") {
         pressedKey = device.project === "arkanoid" ? "startKey" : device.project === "maple" ? "playKey" : "transport";
         pressTime = performance.now();
       }
       device.toggle();
     } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-      if (device.project === "utamado" || device.project === "recorder") return;
+      if (device.project === "utamado") return;
       event.preventDefault();
       const direction = event.key === "ArrowLeft" ? -1 : 1;
       if (device.project === "arkanoid") {
         steer = direction;
         keyboardControl = device.project;
         device.steer(steer);
-      } else device.seek(device.position() + direction * .01);
+      } else if(device.project==="travel") device.select((device.current().index+direction+destinations.length)%destinations.length);
+      else device.seek(device.position() + direction * .01);
     } else return;
     redraw();
   }

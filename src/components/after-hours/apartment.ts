@@ -1,3 +1,4 @@
+import { destinations } from "./destinations";
 import * as THREE from "three";
 import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
 import { drawMaple } from "./mapleReplay";
@@ -738,41 +739,78 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
     room.add(patch);
   }
 
-  // The recorder sits on a narrow drinks table at the end of the daybed.
-  const recorder = new THREE.Group();
-  recorder.position.set(.93, .685, 2.76);
-  recorder.rotation.y = .22;
-  room.add(recorder);
-  room.add(cylinder(wood,.31,.30,.055,.93,.653,2.76));
-  room.add(cylinder(brass,.027,.035,.53,.93,.37,2.76));
+  const atlasRoot = "/after-hours/travel/";
+  const [atlas, ...postcards] = await Promise.all(["atlas", ...destinations.map(d=>d.slug)].map(name=>textures.loadAsync(atlasRoot+name+".webp")));
+  for(const map of [atlas,...postcards]){map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;}
+  room.add(cylinder(wood,.43,.415,.055,.93,.653,2.76));
+  room.add(cylinder(brass,.027,.045,.53,.93,.37,2.76));
   room.add(cylinder(dark,.21,.22,.035,.93,.125,2.76));
-  recorder.add(box(dark,.257,.065,.398,0,.038,0,.021));
-  recorder.add(box(metal,.242,.014,.38,0,.073,0,.009));
-  const faceMap = canvasTexture(256,384,ctx => {
-    ctx.fillStyle="#232a2e"; ctx.fillRect(0,0,256,384);
-    ctx.fillStyle="#d7c6a4"; ctx.font="bold 15px sans-serif"; ctx.fillText("FIELD  /  STEREO",19,34);
-    ctx.fillStyle="#94aba3"; ctx.fillRect(22,56,212,115);
-    ctx.fillStyle="#203832"; ctx.font="14px monospace"; ctx.fillText("TAKE 01    48 kHz",33,83);
-    ctx.font="bold 30px monospace";ctx.fillText("00:00:07",35,136);
-    ctx.fillStyle="#ddd5bd";ctx.font="14px monospace";ctx.fillText("L    LEVEL    R",45,223);ctx.fillText("PLAY  /  PAUSE",70,349);
+  const stand=new THREE.Group();
+  stand.position.set(.81,.681,2.77);room.add(stand);
+  stand.add(cylinder(wood,.11,.135,.034,0,.017,0));
+  stand.add(cylinder(brass,.026,.051,.095,0,.074,0));
+  const pivot=new THREE.Group(); pivot.position.y=.301; pivot.rotation.z=-.18;stand.add(pivot);
+  const radius=.186;
+  const ring=mesh(new THREE.TorusGeometry(.208,.007,10,96),brass,0,0,0);pivot.add(ring);
+  pivot.add(cylinder(brass,.009,.009,.433,0,0,0));
+  const globe=mesh(new THREE.SphereGeometry(radius,64,48),new THREE.MeshStandardMaterial({map:atlas,roughness:.49}),0,0,0);pivot.add(globe);
+  destinations.forEach((d,i)=>{
+    const pin=mesh(new THREE.SphereGeometry(.012,16,12),material("#c35a35",.25,.55),0,0,0);
+    const longitude=d.longitude*pi/180,latitude=d.latitude*pi/180;
+    pin.position.set(Math.cos(latitude)*Math.cos(longitude),Math.sin(latitude),-Math.cos(latitude)*Math.sin(longitude)).multiplyScalar(radius+.007);
+    pin.userData.destination=i;globe.add(pin);
   });
-  const facePlate = plane(new THREE.MeshStandardMaterial({map:faceMap}),.227,.36,0,.081,0);
-  facePlate.rotation.x=-pi/2; recorder.add(facePlate);
-  const recordKey = cylinder(material("#c73126",.3,.35),.033,.035,.015,0,.09,.09);
-  recorder.add(recordKey);
-  for(const side of [-1,1]){
-    const capsule=new THREE.Group(); capsule.position.set(side*.064,.075,-.205);
-    capsule.rotation.z=side*.69; recorder.add(capsule);
-    capsule.add(cylinder(dark,.031,.029,.085,0,.033,0));
-    for(let i=0;i<7;i++) capsule.add(cylinder(metal,.032,.032,.005,0,.004+i*.011,0));
-  }
-  const lamps=Array.from({length:9},(_,i)=>{
-    const lamp=box(new THREE.MeshStandardMaterial({color:"#304032",emissive:i<7?"#9fd580":"#f3a453"}),.013,.003,.015,(i-4)*.021,.084,.006);
-    recorder.add(lamp);return lamp;
-  });
-  function setLevel(level:number){ lamps.forEach((l,i)=>{(l.material as THREE.MeshStandardMaterial).emissiveIntensity=i<level*9?1.5:.08;}); }
-  setLevel(0);
 
+  const tray=new THREE.Group();tray.position.set(1.126,.695,2.805);tray.rotation.y=-.19;room.add(tray);
+  tray.add(box(wood,.232,.02,.165,0,0,0,.005));
+  for(const side of [-1,1])tray.add(box(wood,.012,.044,.17,side*.112,.02,0,.003));
+  tray.add(box(wood,.224,.052,.012,0,.022,-.08));
+  for(let i=0;i<4;i++)tray.add(box(material(i%2?"#dac59f":"#f1dfb8"),.206,.003,.143,0,.013+i*.004,0));
+  const card=new THREE.Group();tray.add(card);
+  const postcardStock=material("#f2e2c4");card.add(box(postcardStock,.205,.003,.146,0,0,0));
+  const backs=destinations.map(d=>canvasTexture(480,340,ctx=>{
+    ctx.fillStyle="#f4e4c9";ctx.fillRect(0,0,480,340);
+    ctx.fillStyle="#ab6949";ctx.fillRect(394,24,59,70);
+    ctx.fillStyle="#614c3c";ctx.font="18px Georgia";ctx.fillText("PAR AVION",30,48);
+    ctx.font="italic 48px Georgia";ctx.fillText(d.city,30,172);ctx.font="26px Georgia";ctx.fillText(d.country,32,228);
+  }));
+  const faces=postcards.map((photo,i)=>{
+    const pair=new THREE.Group();
+    const front=plane(new THREE.MeshBasicMaterial({map:photo}),.204,.145,0,.002,0);
+    front.rotation.x=-pi/2;
+    const reverse=plane(new THREE.MeshBasicMaterial({map:backs[i]}),.204,.145,0,-.002,0);
+    reverse.rotation.x=pi/2; reverse.rotation.z=pi;
+    pair.add(front,reverse);card.add(pair);return pair;
+  });
+  const facing=(index:number)=>.22-pi/2-destinations[index].longitude*pi/180;
+  globe.rotation.y=facing(0);
+  let targetAngle:number|null=globe.rotation.y, speed=0, revision=-1, lift=1;
+  let lastMove=0;
+  function spinGlobe(delta:number){
+    targetAngle=null;
+    const now=performance.now();
+    speed=delta===0?0:THREE.MathUtils.clamp(delta/Math.max(12,now-lastMove),-.011,.011);
+    lastMove=now;globe.rotation.y+=delta;
+  }
+  function poseGlobe(dt:number,state:{index:number;revision:number;back:boolean}){
+    if(state.revision!==revision){
+      revision=state.revision;targetAngle=facing(state.index);speed=0;lift=0;
+      faces.forEach((face,i)=>{face.visible=i===state.index;});
+    }
+    if(targetAngle!==null){
+      const difference=targetAngle-globe.rotation.y;
+      globe.rotation.y+=Math.atan2(Math.sin(difference),Math.cos(difference))*(1-Math.exp(-dt/155));
+    }else if(performance.now()-lastMove>40){
+      globe.rotation.y+=speed*dt;speed*=Math.exp(-dt/215);
+    }
+    lift=Math.min(1,lift+dt/450);
+    const slide=THREE.MathUtils.smootherstep(lift,0,1);
+    card.position.set(0,.034+.064*slide,.052*slide);
+    card.rotation.x=.64*slide;
+    card.rotation.z=THREE.MathUtils.damp(card.rotation.z,state.back?pi:0,10,dt/1000);
+    return lift<1 || Math.abs(speed)>.00003 || Math.abs(card.rotation.z-(state.back?pi:0))>.005 || (targetAngle!==null && Math.abs(Math.sin((targetAngle-globe.rotation.y)/2))>.001);
+  }
+  poseGlobe(500,{index:0,revision:0,back:false});
   const layout=new THREE.Group(); layout.position.set(3.25,.96,-.78); room.add(layout);
   layout.add(box(wood,1.76,.112,.94,0,0,0,.032));
   for(const x of [-.74,.74])for(const z of [-.34,.34])layout.add(box(dark,.047,.80,.047,x,-.45,z));
@@ -839,7 +877,7 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
   poseCar(.45,false);
 
   const anchors: Record<ProjectId, THREE.Object3D> = {
-    recorder: facePlate, telematics: roadway,
+    travel: globe, telematics: roadway,
     maple: traceScreen,
     arkanoid: gameScreen,
     evenmint: ledgerPage,
@@ -849,7 +887,7 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
     inkflow: framedPrint,
   };
   const lightTargets: Record<ProjectId, THREE.Vector3> = {
-    recorder: new THREE.Vector3(.93,.84,2.76), telematics: new THREE.Vector3(3.25,1.19,-.78),
+    travel: new THREE.Vector3(.93,.84,2.76), telematics: new THREE.Vector3(3.25,1.19,-.78),
     maple: new THREE.Vector3(-1.65, 2.04, -2.15),
     arkanoid: new THREE.Vector3(-3.46, 2.31, 2.28),
     evenmint: new THREE.Vector3(-1.62, 1.84, 0.24),
@@ -859,7 +897,7 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
     inkflow: new THREE.Vector3(-3.99, 2.47, -0.32),
   };
   const interactables: Record<ProjectId, THREE.Mesh> = {
-    recorder: box(new THREE.MeshBasicMaterial({visible:false}),.32,.18,.46,.93,.75,2.76),
+    travel: box(new THREE.MeshBasicMaterial({visible:false}),.73,.52,.43,.95,.94,2.76),
     telematics: box(new THREE.MeshBasicMaterial({visible:false}),1.73,.43,.91,3.25,1.13,-.78),
     maple: box(new THREE.MeshBasicMaterial({ visible: false }), 2.13, .66, 1.06, -1.65, 1.62, -2.24),
     arkanoid: box(new THREE.MeshBasicMaterial({ visible: false }), 1.05, 2.03, .85, -3.46, 1.12, 2.28),
@@ -883,6 +921,6 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
     ledgerMap.needsUpdate = true;
   }
 
-  const hardware = { recordKey, driveDial, gameScreen, joystick, startKey, playKey, dial, traceScreen, transport };
-  return { scene, poseCar, setLevel, ravine, hardware, rain, ceiling, screenMaps, exterior, anchors, lightTargets, interactables, ledger, receipt, writeLedger, record, armPivot, focusLight, lamp };
+  const hardware = { globe, card, driveDial, gameScreen, joystick, startKey, playKey, dial, traceScreen, transport };
+  return { scene, poseCar, spinGlobe, poseGlobe, ravine, hardware, rain, ceiling, screenMaps, exterior, anchors, lightTargets, interactables, ledger, receipt, writeLedger, record, armPivot, focusLight, lamp };
 }
