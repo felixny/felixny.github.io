@@ -277,6 +277,12 @@
 .ah-project-card h3 { color: var(--ah-paper); font: 500 clamp(30px, 3vw, 37px)/1 var(--ah-display); letter-spacing: -0.035em; }
 .ah-project-card p { color: var(--ah-muted); font-size: 13px; margin-top: 5px; }
 .ah-project-card svg { flex-shrink: 0; color: var(--ah-amber); transition: transform 180ms; }
+@media (prefers-reduced-motion: no-preference) {
+  .ah-project-card:focus-visible .ah-project-photo { background-image: var(--project-preview); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ah-project-card:hover .ah-project-photo { background-image: var(--project-preview); }
+}
 .ah-project-card:hover { border-color: #a67550; }
 .ah-project-card:hover svg { transform: translate(2px, -2px); }
 

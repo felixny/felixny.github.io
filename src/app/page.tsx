@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import Room from "@/components/after-hours/Room";
@@ -13,7 +14,7 @@ export default function Page() {
           {projectIds.map((id) => {
             const project = projects[id];
             return (
-              <Link key={id} href={`/work/${id}/`} className="ah-project-card">
+              <Link key={id} href={`/work/${id}/`} className="ah-project-card" style={{ "--project-preview": `url("/after-hours/previews/${id}.webp")` } as CSSProperties}>
                 <div className={`ah-project-photo ah-project-photo-${id}`} role="img" aria-label={project.visual} />
                 <div className="ah-project-card-copy">
                   <div><h3>{project.name}</h3><p>{project.summary}</p></div>

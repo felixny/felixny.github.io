@@ -1,11 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type MouseEvent } from "react";
 import { Activity, Droplet, Pause, Play } from "lucide-react";
+
+import type { DeviceRef } from "./deviceControls";
+import type { ScreenUpdate } from "./ScreenDemos";
+import { drawFeed } from "./liveDisplays";
 
 const seed = [31, 36, 27, 41, 39, 52, 43, 61, 55, 68, 59, 72];
 
-export function PulsePointDemo() {
+export type DisplayProps = { controls?: DeviceRef; update?: ScreenUpdate };
+export function PulsePointDemo({controls,update}:DisplayProps) {
+  const display=useRef<HTMLCanvasElement|null>(null);
+  const previous=useRef(seed[0]);
   const [values, setValues] = useState(seed);
   const [playing, setPlaying] = useState(false);
   const [sampling, setSampling] = useState(false);
@@ -28,6 +35,26 @@ export function PulsePointDemo() {
     }, 300);
     return () => window.clearInterval(timer);
   }, [playing, sampling]);
+
+  useImperativeHandle(controls,()=>({project:"pulsepoint" as const,toggle:()=>setPlaying(p=>!p)}));
+  useEffect(()=>{
+    if(!update)return;
+    const canvas=display.current ?? document.createElement("canvas");
+    if(!display.current){canvas.width=260;canvas.height=480;display.current=canvas;}
+    const ctx=canvas.getContext("2d");
+    if(!ctx)return;
+    const strip=[previous.current,...values];previous.current=values[0];
+    const start=performance.now();
+    let frame=0;
+    function paint(now:number){
+      const shift=playing && tick ? Math.min(1,(now-start)/180) : 1;
+      drawFeed(ctx!,strip,shift,playing,tick);update!(canvas);
+      if(shift<1)frame=requestAnimationFrame(paint);
+    }
+    paint(start);
+    return ()=>cancelAnimationFrame(frame);
+  },[values,playing,tick,update]);
+
 
   return (
     <div className="ah-demo ah-pulse-demo">
@@ -53,7 +80,7 @@ export function PulsePointDemo() {
 const width = 240;
 const height = 136;
 
-export function InkFlowDemo() {
+export function InkFlowDemo({controls,update}:DisplayProps) {
   const mask = useRef<HTMLCanvasElement>(null);
   const frame = useRef(0);
 
@@ -62,21 +89,21 @@ export function InkFlowDemo() {
     if (context) {
       context.fillStyle = "#d9c4a5";
       context.fillRect(0, 0, width, height);
+      if(mask.current)update?.(mask.current);
     }
     return () => cancelAnimationFrame(frame.current);
-  }, []);
+  }, [update]);
 
-  function reveal(event: MouseEvent<HTMLButtonElement>) {
+  function spread(x:number,y:number) {
     const context = mask.current?.getContext("2d");
     if (!context) return;
     cancelAnimationFrame(frame.current);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       context.clearRect(0, 0, width, height);
+      if(mask.current)update?.(mask.current);
       return;
     }
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const originX = event.detail ? (event.clientX - bounds.left) / bounds.width * width : width / 2;
-    const originY = event.detail ? (event.clientY - bounds.top) / bounds.height * height : height / 2;
+    const originX=x*width, originY=y*height;
     const pixels = context.createImageData(width, height);
     const edge = new Float32Array(width * height);
     for (let y = 0; y < height; y += 1) {
@@ -105,9 +132,16 @@ export function InkFlowDemo() {
         pixels.data[index * 4 + 3] = 255 * Math.min(1, Math.max(0, (edge[index] - spread) / 11));
       }
       context.putImageData(pixels, 0, 0);
+      if(mask.current)update?.(mask.current);
       if (progress < 1) frame.current = requestAnimationFrame(draw);
     }
     frame.current = requestAnimationFrame(draw);
+  }
+
+  useImperativeHandle(controls,()=>({project:"inkflow" as const,toggle:()=>spread(.5,.5),reveal:spread}));
+  function reveal(event:MouseEvent<HTMLButtonElement>){
+    const box=event.currentTarget.getBoundingClientRect();
+    spread(event.detail?(event.clientX-box.left)/box.width:.5,event.detail?(event.clientY-box.top)/box.height:.5);
   }
 
   return (

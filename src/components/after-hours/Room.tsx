@@ -144,9 +144,13 @@ export default function Room() {
                 : project === "maple" ? "Watch the hiker cross the ravine. Drag the monitor dial to scrub, or press the key beneath it to resume."
                 : "Press the brass key at the front right of the turntable to cue or pause the record."
             }</p>}
+            {project === "inkflow" && <p className="ah-object-hint">Tap anywhere on the framed print to start an ink reveal there.</p>}
+            {project === "evenmint" && <p className="ah-object-hint">Tap the ledger or receipt to apply or remove the credit.</p>}
+            {project === "pulsepoint" && <p className="ah-object-hint">Tap the phone to pause or resume its scrolling feed.</p>}
+            {project === "floating-scratchpad" && <p className="ah-object-hint">Tap the laptop to toggle click-through. Type in the sample note to see it on the laptop.</p>}
             {project === "travel" && <p className="ah-object-hint">Drag the globe to spin it. Tap a brass pin to draw a postcard, then tap the card to turn it over.</p>}
             {project === "telematics" && <p className="ah-object-hint">Drag the brass dial to move the car through the corner.</p>}
-            <ProjectDemo controls={controls} project={project} onScreenUpdate={updateDisplay} onPlayingChange={setPlaying} onLedgerChange={setLedgerInput} />
+            <ProjectDemo controls={controls} project={project} onScreenUpdate={showScene ? updateDisplay : undefined} onPlayingChange={setPlaying} onLedgerChange={setLedgerInput} />
             <Link href={`/work/${project}/`} className="ah-text-link">Project story <ArrowUpRight size={15} aria-hidden /></Link>
           </div>
         ) : (

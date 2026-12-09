@@ -1,16 +1,20 @@
 "use client";
 
-import { useImperativeHandle, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { ArrowRight, Headphones, Pause, Play, ReceiptText } from "lucide-react";
 import type { DeviceRef } from "./deviceControls";
 import type { ProjectId } from "./projects";
 import { ArcadeDemo, MapleDemo, type ScreenUpdate } from "./ScreenDemos";
 import { InkFlowDemo, PulsePointDemo } from "./AndroidDemos";
+import { drawNote } from "./liveDisplays";
+import type { DisplayProps } from "./AndroidDemos";
 import { formatCents, initialLedger, settleSample, type LedgerInput } from "./settlement";
 
-function EvenmintDemo({ onLedgerChange }: { onLedgerChange?: (input: LedgerInput) => void }) {
+function EvenmintDemo({ controls, onLedgerChange }: { controls?:DeviceRef; onLedgerChange?: (input: LedgerInput) => void }) {
   const [input, setInput] = useState(initialLedger);
   const { total, shares } = settleSample(input);
+
+  useImperativeHandle(controls,()=>({project:"evenmint" as const,toggle:()=>update({...input,applyCredit:!input.applyCredit})}));
 
   function update(next: LedgerInput) {
     setInput(next);
@@ -133,11 +137,33 @@ type Props = {
 
 const draftPages = ["Opening paragraph", "Main ideas", "Final review"];
 
-function ScratchpadDemo() {
+function ScratchpadDemo({controls,update}:DisplayProps) {
+  const screen=useRef<HTMLCanvasElement|null>(null);
+  const noteOffset=useRef(0);
   const [clickThrough, setClickThrough] = useState(false);
   const [opacity, setOpacity] = useState(74);
   const [page, setPage] = useState(0);
   const [note, setNote] = useState("Keep the example short.\nCheck the final draft for links.");
+
+  useImperativeHandle(controls,()=>({project:"floating-scratchpad" as const,toggle:()=>setClickThrough(v=>!v)}));
+  useEffect(()=>{
+    if(!update)return;
+    const canvas=screen.current ?? document.createElement("canvas");
+    if(!screen.current){canvas.width=420;canvas.height=268;screen.current=canvas;}
+    const ctx=canvas.getContext("2d");
+    if(!ctx)return;
+    const from=noteOffset.current,to=Number(clickThrough),start=performance.now();
+    let frame=0;
+    function paint(now:number){
+      const t=Math.min(1,(now-start)/340);
+      noteOffset.current=from+(to-from)*(1-(1-t)**3);
+      drawNote(ctx!,draftPages[page],note,opacity,clickThrough,noteOffset.current);
+      update!(canvas);
+      if(from!==to && t<1)frame=requestAnimationFrame(paint);
+    }
+    paint(start);
+    return ()=>cancelAnimationFrame(frame);
+  },[update,page,note,opacity,clickThrough]);
 
   return (
     <div className="ah-demo ah-scratch-demo">
@@ -172,11 +198,11 @@ function ScratchpadDemo() {
 export default function ProjectDemo({ controls, project, onPlayingChange, onLedgerChange, onScreenUpdate }: Props) {
   if (project === "travel") return <TravelDemo controls={controls} />;
   if (project === "telematics") return <DriveDemo controls={controls} />;
-  if (project === "evenmint") return <EvenmintDemo onLedgerChange={onLedgerChange} />;
+  if (project === "evenmint") return <EvenmintDemo controls={controls} onLedgerChange={onLedgerChange} />;
   if (project === "utamado") return <UtamadoDemo controls={controls} onPlayingChange={onPlayingChange} />;
-  if (project === "pulsepoint") return <PulsePointDemo />;
-  if (project === "inkflow") return <InkFlowDemo />;
+  if (project === "pulsepoint") return <PulsePointDemo controls={controls} update={onScreenUpdate} />;
+  if (project === "inkflow") return <InkFlowDemo controls={controls} update={onScreenUpdate} />;
   if (project === "maple") return <MapleDemo controls={controls} update={onScreenUpdate} />;
   if (project === "arkanoid") return <ArcadeDemo controls={controls} update={onScreenUpdate} />;
-  return <ScratchpadDemo />;
+  return <ScratchpadDemo controls={controls} update={onScreenUpdate} />;
 }

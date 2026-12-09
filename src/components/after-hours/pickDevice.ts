@@ -7,6 +7,8 @@ import type { ProjectId } from "./projects";
 type Hardware = Awaited<ReturnType<typeof createApartment>>["hardware"];
 type Part = keyof Hardware;
 const parts: Partial<Record<ProjectId, Part[]>> = {
+  evenmint: ["ledgerPage","receipt"], pulsepoint: ["phoneDisplay"],
+  inkflow: ["framedPrint"], "floating-scratchpad": ["laptopDisplay"],
   travel: ["globe", "card"],
   telematics: ["driveDial"],
   arkanoid: ["startKey", "joystick", "gameScreen"],
@@ -106,6 +108,11 @@ export function bindDeviceControls(
       pressTime = performance.now();
       device.toggle();
     }
+    if (device.project==="inkflow") {
+      const uv=ray.intersectObject(hardware.framedPrint)[0]?.uv;
+      device.reveal(uv ? THREE.MathUtils.clamp((uv.x*260-27)/205,0,1) : .5, uv ? THREE.MathUtils.clamp(((1-uv.y)*346-26)/244,0,1) : .5);
+    }
+    if (device.project==="evenmint" || device.project==="pulsepoint" || device.project==="floating-scratchpad") device.toggle();
     if (device.project==="travel"){
       if(part==="card") device.toggle();
       if(part==="globe"){
@@ -141,13 +148,13 @@ export function bindDeviceControls(
     if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
       if (event.repeat) return;
-      if (device.project !== "telematics" && device.project !== "travel") {
+      if (device.project === "arkanoid" || device.project === "maple" || device.project === "utamado") {
         pressedKey = device.project === "arkanoid" ? "startKey" : device.project === "maple" ? "playKey" : "transport";
         pressTime = performance.now();
       }
       device.toggle();
     } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-      if (device.project === "utamado") return;
+      if (!("seek" in device) && device.project !== "arkanoid" && device.project !== "travel") return;
       event.preventDefault();
       const direction = event.key === "ArrowLeft" ? -1 : 1;
       if (device.project === "arkanoid") {

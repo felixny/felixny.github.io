@@ -221,12 +221,21 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         apartment.ceiling.visible = seated && camera.position.y < 3.35 && Math.abs(camera.position.x) < 4.2 && Math.abs(camera.position.z) < 3.03;
 
         if (activeFocus !== project) {
+          if(activeFocus==="inkflow"){
+            const map=apartment.screenMaps.inkflow;
+            (map.image as HTMLCanvasElement).getContext("2d")?.drawImage(apartment.printOriginal,0,0);
+            map.needsUpdate=true;
+          }
           activeFocus = project;
           const instruction = project === "travel" ? "Travel globe. Arrow keys choose a destination. Space flips the postcard."
             : project === "telematics" ? "Night drive. Drag the brass dial or use the arrow keys to scrub. Press Space to change driving style."
             : project === "arkanoid" ? "Arcade cabinet. Space to play or pause. Hold the arrow keys to steer."
             : project === "maple" ? "Maple replay. Space plays or pauses. Arrow keys scrub through the crossing."
-            : project === "utamado" ? "Turntable. Press Space to play or pause." : "";
+            : project === "utamado" ? "Turntable. Press Space to play or pause."
+            : project === "inkflow" ? "Tap the framed print or press Space to spread ink."
+            : project === "pulsepoint" ? "Tap the phone or press Space to pause or resume its feed."
+            : project === "evenmint" ? "Tap the ledger or press Space to apply or remove the credit."
+            : project === "floating-scratchpad" ? "Tap the laptop or press Space to toggle click-through." : "";
           canvas.tabIndex = instruction ? 0 : -1;
           if (instruction) canvas.setAttribute("aria-label", instruction);
           else canvas.removeAttribute("aria-label");
@@ -242,7 +251,8 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         }
         const paperMotion = Math.min(1, (now - receiptChangedAt) / 425);
         const nudge = project === "evenmint" ? Math.sin(paperMotion * Math.PI) : 0;
-        receipt.position.y = 0.005 + 0.11 * nudge;
+        apartment.curlReceipt(nudge);
+        receipt.position.y = 0.005 + 0.014 * nudge;
         receipt.rotation.z = -0.42 + 0.18 * nudge;
         focusLight.intensity = THREE.MathUtils.lerp(focusLight.intensity, project === "maple" ? 1.65 : project ? 5.4 : 0, fraction);
         const spinning = project === "utamado" && audioPlaying.current;
@@ -256,15 +266,21 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         const raised = THREE.MathUtils.smoothstep(cueProgress, 0, .18) * (1 - THREE.MathUtils.smoothstep(cueProgress, .78, 1));
         armPivot.rotation.x = -.12 * raised + .093 * THREE.MathUtils.smoothstep(cueProgress, .79, 1);
 
-        if (displayDirty && display.current && (project === "arkanoid" || project === "maple")) {
+        if (displayDirty && display.current && (project === "arkanoid" || project === "maple" || project === "pulsepoint" || project === "inkflow" || project === "floating-scratchpad")) {
           const map = apartment.screenMaps[project];
-          (map.image as HTMLCanvasElement).getContext("2d")?.drawImage(display.current, 0, 0);
+          const ctx=(map.image as HTMLCanvasElement).getContext("2d");
+          if (project==="inkflow") {
+            ctx?.drawImage(apartment.printOriginal,0,0);
+            ctx?.drawImage(display.current,27,26,205,244);
+          } else ctx?.drawImage(display.current,0,0);
           map.needsUpdate = true;
           displayDirty = false;
         }
         const deviceState = controls.current;
         if (project === "telematics" && deviceState?.project === project) apartment.poseCar(deviceState.position(), deviceState.brisk());
         const globeMoving = project === "travel" && deviceState?.project === project && apartment.poseGlobe(dt, deviceState.current());
+        const lidAngle = project === "floating-scratchpad" ? -.40 : -.19;
+        apartment.lid.rotation.x = THREE.MathUtils.damp(apartment.lid.rotation.x,lidAngle,5,dt/1000);
         const hardwareMoving = device.pose(dt, now);
         apartment.rain.uniforms.seconds.value = now / 1000;
         surface.render(scene, camera);
@@ -282,7 +298,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
         const remaining = Math.abs(position.theta - yaw) + Math.abs(position.phi - pitch) +
           Math.abs(position.radius - distance) + aim.distanceTo(nextAim) +
           Math.abs(armPivot.rotation.y - armAngle) + recordSpeed * 10;
-        if (globeMoving || hardwareMoving || travel < 1 || opening || spinning || cueProgress > 0 || paperMotion < 1 || remaining > 0.001) schedule();
+        if (Math.abs(apartment.lid.rotation.x-lidAngle)>.001 || globeMoving || hardwareMoving || travel < 1 || opening || spinning || cueProgress > 0 || paperMotion < 1 || remaining > 0.001) schedule();
         else {
           last = 0;
           if (!project || project === "travel" || project === "telematics" || project === "maple" || project === "utamado") idleTimer = setTimeout(schedule, 90);
@@ -459,7 +475,7 @@ export default function RoomScene({ focus, playing, ledgerInput, stage, onSelect
 
   return (
     <>
-      <div className="ah-room-canvas" ref={mount} aria-hidden={focus !== "travel" && focus !== "telematics" && focus !== "arkanoid" && focus !== "maple" && focus !== "utamado"} />
+      <div className="ah-room-canvas" ref={mount} aria-hidden={!focus} />
       {focus === "maple" && <button className="ah-maple-camera" type="button" aria-pressed={following} onClick={() => setFollowing(value => !value)}>
         {following ? "Show whole model" : "Follow hiker"}
       </button>}

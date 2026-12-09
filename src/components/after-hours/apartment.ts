@@ -353,7 +353,11 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
   room.add(box(casing, 0.09, 0.23, 6.03, -4.13, 0.22, 0));
   room.add(box(casing, 8.33, 0.23, 0.09, 0, 0.22, -2.91));
   room.add(box(wood, 0.065, 1.2, 0.93, -4.105, 2.15, -0.32, 0.013));
-  const framedPrint = plane(new THREE.MeshStandardMaterial({ map: wallPrint(), roughness: 0.9 }), 0.825, 1.1, -4.067, 2.15, -0.32);
+  const printMap = wallPrint();
+  const printOriginal = document.createElement("canvas");
+  printOriginal.width=260; printOriginal.height=346;
+  printOriginal.getContext("2d")!.drawImage(printMap.image,0,0);
+  const framedPrint = plane(new THREE.MeshStandardMaterial({ map: printMap, roughness: 0.9 }), 0.825, 1.1, -4.067, 2.15, -0.32);
   framedPrint.rotation.y = pi / 2;
   room.add(framedPrint);
 
@@ -456,7 +460,19 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
   const ledgerPage = plane(paper, 0.521, 0.682, 0, 0.043, 0);
   ledgerPage.rotation.x = -pi / 2;
   ledger.add(ledgerPage);
-  const receipt = plane(paper, 0.245, 0.348, 0.40, 0.005, -0.03);
+  const receipt = mesh(new THREE.PlaneGeometry(.245,.348,4,16),paper,.40,.005,-.03);
+  const sheet=receipt.geometry.getAttribute("position");
+  let lastCurl=0;
+  function curlReceipt(lift:number){
+    if(lastCurl===lift)return;
+    lastCurl=lift;
+    for(let i=0;i<sheet.count;i++){
+      const edge=(sheet.getY(i)+.174)/.348;
+      sheet.setZ(i,.10*lift*edge*edge);
+    }
+    sheet.needsUpdate=true;
+    receipt.geometry.computeVertexNormals();
+  }
   receipt.rotation.set(-pi / 2, 0, -0.42);
   ledger.add(receipt);
   room.add(ledger);
@@ -563,6 +579,7 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
   room.add(headset);
 
   const screenMaps = {
+    pulsepoint: phoneScreen, "floating-scratchpad": scratchScreen, inkflow: printMap,
     maple: canvasTexture(560, 350, ctx => drawMaple(ctx, 0)),
     arkanoid: canvasTexture(displayWidth, displayHeight, ctx => drawArcade(ctx, newRound())),
   };
@@ -921,6 +938,6 @@ export async function createApartment(renderer: THREE.WebGLRenderer) {
     ledgerMap.needsUpdate = true;
   }
 
-  const hardware = { globe, card, driveDial, gameScreen, joystick, startKey, playKey, dial, traceScreen, transport };
-  return { scene, poseCar, spinGlobe, poseGlobe, ravine, hardware, rain, ceiling, screenMaps, exterior, anchors, lightTargets, interactables, ledger, receipt, writeLedger, record, armPivot, focusLight, lamp };
+  const hardware = { framedPrint, ledgerPage, receipt, laptopDisplay, phoneDisplay, globe, card, driveDial, gameScreen, joystick, startKey, playKey, dial, traceScreen, transport };
+  return { scene, curlReceipt, lid, printOriginal, poseCar, spinGlobe, poseGlobe, ravine, hardware, rain, ceiling, screenMaps, exterior, anchors, lightTargets, interactables, ledger, receipt, writeLedger, record, armPivot, focusLight, lamp };
 }
